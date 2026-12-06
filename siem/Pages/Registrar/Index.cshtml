@@ -44,7 +44,7 @@
 
     @if (Model.PendingEnrollments.Count == 0)
     {
-        <p class="text-muted mb-0">Walang pending enrollments na naghihintay ng validation sa ngayon.</p>
+        <p class="text-muted mb-0">There are currently no pending enrollments awaiting validation.</p>
     }
     else
     {
@@ -94,7 +94,7 @@
             <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
                 <div>
                     <h3 class="h6 fw-bold">2. Sections &amp; Subject Offerings</h3>
-                    <p class="small text-muted">Manage terms, rooms, class sections, instructor assignments, at schedules na may conflict checking.</p>
+                    <p class="small text-muted">Manage terms, rooms, class sections, instructor assignments, and schedules with conflict checking.</p>
                 </div>
                 <a asp-page="/Registrar/Offerings" class="btn btn-outline-maroon btn-sm">Open Offerings</a>
             </div>
@@ -103,7 +103,7 @@
             <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
                 <div>
                     <h3 class="h6 fw-bold">3. Enrollment &amp; Grade Validation</h3>
-                    <p class="small text-muted">I-validate ang student enrollments, i-lock ang submitted faculty grades, at tingnan ang GWA records.</p>
+                    <p class="small text-muted">Validate student enrollments, lock submitted faculty grades, and view GWA records.</p>
                 </div>
                 <a asp-page="/Registrar/Validation" class="btn btn-outline-maroon btn-sm">Open Validation</a>
             </div>
