@@ -1,0 +1,404 @@
+﻿@page
+@model siem.Pages.Registrar.OfferingsModel
+@{
+    ViewData["Title"] = "Sections, Rooms & Subject Offerings";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Sections, Rooms &amp; Subject Offerings</h1>
+        <p class="page-subtitle">Manage academic terms, rooms, class sections, subject offerings, and conflict-free schedules.</p>
+    </div>
+</header>
+
+<partial name="_RegistrarNav" />
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert @(Model.IsError ? "alert-danger" : "alert-success") mb-4" role="alert">
+        @Model.StatusMessage
+    </div>
+}
+
+<!-- 1. ACADEMIC TERM SELECTOR & MANAGEMENT -->
+<section class="surface-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="section-title mb-0">1. Academic Term</h2>
+        <form method="get" class="d-flex align-items-center gap-2">
+            <label class="small fw-semibold mb-0">Viewing Term:</label>
+            <select name="termId" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                @foreach (var t in Model.Terms)
+                {
+                    <option value="@t.Id" selected="@(Model.SelectedTermId == t.Id)">
+                        @t.SchoolYear - @t.Semester (@t.Status) @(t.IsCurrent ? "[CURRENT]" : "")
+                    </option>
+                }
+            </select>
+        </form>
+    </div>
+
+    <form method="post" asp-page-handler="AddTerm" class="row g-2 align-items-end mb-3">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">School Year</label>
+            <input type="text" name="SchoolYear" class="form-control form-control-sm" placeholder="2026-2027" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Semester</label>
+            <select name="Semester" class="form-select form-select-sm" required>
+                <option value="1st Semester">1st Semester</option>
+                <option value="2nd Semester">2nd Semester</option>
+                <option value="Summer">Summer</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Term Start</label>
+            <input type="date" name="StartDate" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Term End</label>
+            <input type="date" name="EndDate" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Enrollment Start</label>
+            <input type="datetime-local" name="EnrollmentStart" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Enrollment End</label>
+            <input type="datetime-local" name="EnrollmentEnd" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Max Units</label>
+            <input type="number" step="0.5" min="1" name="DefaultMaxUnits" class="form-control form-control-sm" value="24.0" required />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-yellow btn-sm w-100">Add Academic Term</button>
+        </div>
+    </form>
+
+    @if (Model.SelectedTerm != null)
+    {
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+            <div class="small">
+                Selected: <strong>@Model.SelectedTerm.SchoolYear - @Model.SelectedTerm.Semester</strong>
+                | Enrollment Window: @Model.SelectedTerm.EnrollmentStart.ToString("MMM dd, yyyy") to @Model.SelectedTerm.EnrollmentEnd.ToString("MMM dd, yyyy")
+                | Max Units: <strong>@Model.SelectedTerm.DefaultMaxUnits.ToString("0.0")</strong>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @if (!Model.SelectedTerm.IsCurrent)
+                {
+                    <form method="post" asp-page-handler="SetCurrentTerm" class="d-inline">
+                        <input type="hidden" name="termId" value="@Model.SelectedTerm.Id" />
+                        <button type="submit" class="btn btn-outline-maroon btn-sm">Set as Current Active Term</button>
+                    </form>
+                }
+                <form method="post" asp-page-handler="UpdateTermStatus" class="d-inline d-flex gap-1">
+                    <input type="hidden" name="termId" value="@Model.SelectedTerm.Id" />
+                    <select name="status" class="form-select form-select-sm" style="width: auto;">
+                        @foreach (var st in new[] { "Upcoming", "Open for Enrollment", "Ongoing", "Completed", "Closed" })
+                        {
+                            <option value="@st" selected="@(Model.SelectedTerm.Status == st)">@st</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-yellow btn-sm">Update Status</button>
+                </form>
+            </div>
+        </div>
+    }
+</section>
+
+<!-- 2. SUBJECT OFFERINGS & SCHEDULE CONFLICT VALIDATION -->
+@if (Model.SelectedTerm != null)
+{
+    <section class="surface-card mb-4">
+        <h2 class="section-title">2. Subject Offerings (@Model.SelectedTerm.SchoolYear - @Model.SelectedTerm.Semester)</h2>
+
+        <!-- Create Subject Offering -->
+        <form method="post" asp-page-handler="AddOffering" class="row g-2 align-items-end mb-3">
+            <input type="hidden" name="TermId" value="@Model.SelectedTerm.Id" />
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Subject</label>
+                <select name="SubjectId" class="form-select form-select-sm" required>
+                    <option value="">-- Select Subject --</option>
+                    @foreach (var s in Model.Subjects)
+                    {
+                        <option value="@s.Id">@s.SubjectCode - @s.SubjectTitle (@s.TotalUnits.ToString("0.0") u)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Section</label>
+                <select name="SectionId" class="form-select form-select-sm" required>
+                    <option value="">-- Select Section --</option>
+                    @foreach (var sec in Model.Sections)
+                    {
+                        <option value="@sec.Id">@sec.SectionCode (@sec.ProgramCode - Yr @sec.YearLevel)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Instructor (Optional)</label>
+                <select name="FacultyId" class="form-select form-select-sm">
+                    <option value="">-- Unassigned / TBA --</option>
+                    @foreach (var f in Model.Faculties)
+                    {
+                        <option value="@f.FacultyId">@f.FullName (@f.EmployeeNumber)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Max Cap</label>
+                <input type="number" name="MaxCapacity" class="form-control form-control-sm" value="40" min="1" max="500" required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-yellow btn-sm w-100">Create Offering</button>
+            </div>
+        </form>
+
+        <!-- Add Schedule Slot with Conflict Detection -->
+        <form method="post" asp-page-handler="AddSchedule" class="row g-2 align-items-end mb-4 pt-2 border-top">
+            <input type="hidden" name="TermId" value="@Model.SelectedTerm.Id" />
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Assign Schedule to Offering</label>
+                <select name="OfferingId" class="form-select form-select-sm" required>
+                    <option value="">-- Select Offering --</option>
+                    @foreach (var o in Model.Offerings)
+                    {
+                        <option value="@o.Id">@o.SubjectCode [@o.SectionCode] - @o.InstructorName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Room</label>
+                <select name="RoomId" class="form-select form-select-sm" required>
+                    <option value="">-- Select Room --</option>
+                    @foreach (var r in Model.Rooms)
+                    {
+                        <option value="@r.Id">@r.RoomCode (@r.Building, Cap: @r.Capacity)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Day</label>
+                <select name="DayOfWeek" class="form-select form-select-sm" required>
+                    <option value="Mon">Mon</option>
+                    <option value="Tue">Tue</option>
+                    <option value="Wed">Wed</option>
+                    <option value="Thu">Thu</option>
+                    <option value="Fri">Fri</option>
+                    <option value="Sat">Sat</option>
+                    <option value="Sun">Sun</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Start</label>
+                <input type="time" name="StartTime" class="form-control form-control-sm" value="08:00" required />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">End</label>
+                <input type="time" name="EndTime" class="form-control form-control-sm" value="10:00" required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-maroon btn-sm w-100">Add Schedule</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Section</th>
+                        <th>Instructor</th>
+                        <th>Schedules &amp; Rooms</th>
+                        <th>Slots</th>
+                        <th>Status</th>
+                        <th class="text-end">Update</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Offerings.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-muted text-center">No subject offerings created for this term yet.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var o in Model.Offerings)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@o.SubjectCode</strong>
+                                    <div class="small text-muted">@o.SubjectTitle (@o.TotalUnits.ToString("0.0") u)</div>
+                                </td>
+                                <td>@o.SectionCode</td>
+                                <td>@o.InstructorName</td>
+                                <td>
+                                    @if (o.Schedules.Count == 0)
+                                    {
+                                        <span class="text-muted small">No schedule assigned</span>
+                                    }
+                                    else
+                                    {
+                                        <ul class="list-unstyled mb-0 small">
+                                            @foreach (var sch in o.Schedules)
+                                            {
+                                                <li class="d-flex align-items-center gap-2 mb-1">
+                                                    <span>@sch.DayOfWeek @sch.StartTime.ToString(@"hh\:mm")-@sch.EndTime.ToString(@"hh\:mm") (<strong>@sch.RoomCode</strong>)</span>
+                                                    <form method="post" asp-page-handler="RemoveSchedule" class="d-inline">
+                                                        <input type="hidden" name="termId" value="@Model.SelectedTerm.Id" />
+                                                        <input type="hidden" name="scheduleId" value="@sch.Id" />
+                                                        <button type="submit" class="btn btn-link text-danger p-0 small" title="Remove slot">&times;</button>
+                                                    </form>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                </td>
+                                <td>@o.EnrolledCount / @o.MaxCapacity</td>
+                                <td>
+                                    <span class="badge @(o.Status == "Open" ? "bg-success" : o.Status == "Full" ? "bg-warning text-dark" : "bg-secondary")">
+                                        @o.Status
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <form method="post" asp-page-handler="UpdateOfferingStatus" class="d-inline d-flex justify-content-end gap-1">
+                                        <input type="hidden" name="termId" value="@Model.SelectedTerm.Id" />
+                                        <input type="hidden" name="offeringId" value="@o.Id" />
+                                        <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                            @foreach (var st in new[] { "Open", "Full", "Closed", "Cancelled" })
+                                            {
+                                                <option value="@st" selected="@(o.Status == st)">@st</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<!-- 3. CLASS SECTIONS & ROOMS -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="surface-card h-100">
+            <h2 class="section-title">3. Class Sections (Selected Term)</h2>
+            @if (Model.SelectedTerm != null)
+            {
+                <form method="post" asp-page-handler="AddSection" class="row g-2 align-items-end mb-3">
+                    <input type="hidden" name="TermId" value="@Model.SelectedTerm.Id" />
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Program</label>
+                        <select name="AcademicProgramId" class="form-select form-select-sm" required>
+                            <option value="">-- Program --</option>
+                            @foreach (var p in Model.Programs)
+                            {
+                                <option value="@p.Id">@p.ProgramCode</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Year</label>
+                        <select name="YearLevel" class="form-select form-select-sm" required>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Section Code</label>
+                        <input type="text" name="SectionCode" class="form-control form-control-sm" placeholder="BSIT 4-1" required />
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-yellow btn-sm w-100">Add Section</button>
+                    </div>
+                </form>
+            }
+
+            <div class="table-responsive">
+                <table class="table clean-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Section Code</th>
+                            <th>Program</th>
+                            <th>Year Level</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sec in Model.Sections)
+                        {
+                            <tr>
+                                <td><strong>@sec.SectionCode</strong></td>
+                                <td>@sec.ProgramCode</td>
+                                <td>Year @sec.YearLevel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-6">
+        <section class="surface-card h-100">
+            <h2 class="section-title">4. Rooms &amp; Laboratories</h2>
+            <form method="post" asp-page-handler="AddRoom" class="row g-2 align-items-end mb-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Room Code</label>
+                    <input type="text" name="RoomCode" class="form-control form-control-sm" placeholder="LAB-301" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Building</label>
+                    <input type="text" name="Building" class="form-control form-control-sm" placeholder="Main Bldg" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Capacity</label>
+                    <input type="number" name="Capacity" class="form-control form-control-sm" value="40" min="1" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Type</label>
+                    <select name="RoomType" class="form-select form-select-sm">
+                        <option value="Lecture">Lecture</option>
+                        <option value="Computer Lab">Computer Lab</option>
+                        <option value="Science Lab">Science Lab</option>
+                        <option value="Auditorium">Auditorium</option>
+                        <option value="Online">Online</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-yellow btn-sm w-100">Add Room</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table clean-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Room</th>
+                            <th>Building</th>
+                            <th>Type</th>
+                            <th>Capacity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Rooms)
+                        {
+                            <tr>
+                                <td><strong>@r.RoomCode</strong></td>
+                                <td>@r.Building</td>
+                                <td>@r.RoomType</td>
+                                <td>@r.Capacity</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>

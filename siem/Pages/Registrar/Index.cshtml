@@ -6,53 +6,107 @@
 
 <header class="page-head">
     <div>
-        <h1 class="page-title">Programs, Curricula &amp; Records</h1>
-        <p class="page-subtitle">Registrar workspace (To be completed)</p>
+        <h1 class="page-title">Registrar Portal</h1>
+        <p class="page-subtitle">Active Term: <strong>@Model.CurrentTermLabel</strong></p>
     </div>
 </header>
 
+<partial name="_RegistrarNav" />
+
+<section class="stats-grid mb-4">
+    <div class="stat-card">
+        <div class="text-muted small">Active Programs</div>
+        <div class="fs-3 fw-bold">@Model.ActiveProgramsCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="text-muted small">Active Curricula</div>
+        <div class="fs-3 fw-bold">@Model.ActiveCurriculaCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="text-muted small">Open Subject Offerings</div>
+        <div class="fs-3 fw-bold">@Model.OpenOfferingsCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="text-muted small">Pending Enrollments</div>
+        <div class="fs-3 fw-bold text-warning">@Model.PendingEnrollmentsCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="text-muted small">Grades Awaiting Validation</div>
+        <div class="fs-3 fw-bold text-danger">@Model.SubmittedGradesCount</div>
+    </div>
+</section>
+
 <section class="surface-card mb-4">
-    <h2 class="section-title">Mga Dapat Makita &amp; Gawin sa Module na Ito</h2>
-    <ul class="mb-0">
-        <li><strong>Programs, Subjects &amp; Versioned Curricula:</strong> Gumawa at mag-edit ng departments, courses/programs, subjects (lecture/lab units), curriculum versions (para hindi masira ang lumang curriculum ng continuing students), at prerequisites.</li>
-        <li><strong>Subject Offerings &amp; Sections:</strong> Gumawa ng sections at subject offerings per term na may instructor, room, schedule, at max capacity—i-check ang room/instructor/section schedule conflicts bago i-save.</li>
-        <li><strong>Enrollment Validation:</strong> I-approve/validate ang mga <code>Pending Validation</code> enrollments ng students at mag-print/view ng enrollment records.</li>
-        <li><strong>Grade Validation &amp; Locking:</strong> I-review at i-lock (<code>Submitted</code> &rarr; <code>Validated</code> / <code>Locked</code>) ang grades na in-encode ng Faculty.</li>
-    </ul>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">Enrollments Pending Validation</h2>
+        <a asp-page="/Registrar/Validation" class="btn btn-yellow btn-sm">Go to Validation</a>
+    </div>
+
+    @if (Model.PendingEnrollments.Count == 0)
+    {
+        <p class="text-muted mb-0">Walang pending enrollments na naghihintay ng validation sa ngayon.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Student No.</th>
+                        <th>Student Name</th>
+                        <th>Program</th>
+                        <th>Units</th>
+                        <th>Submitted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.PendingEnrollments)
+                    {
+                        <tr>
+                            <td><code>@item.EnrollmentReference</code></td>
+                            <td>@item.StudentNumber</td>
+                            <td>@item.StudentName</td>
+                            <td>@item.ProgramCode</td>
+                            <td>@item.TotalUnits.ToString("0.0")</td>
+                            <td>@(item.SubmittedAt?.ToString("MMM dd, yyyy hh:mm tt") ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>
 
 <section class="surface-card">
-    <h2 class="section-title">Database Tables &amp; Views na Tatawagin (<code>siem_db</code>)</h2>
-    <div class="table-responsive">
-        <table class="table clean-table align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Table / View Name</th>
-                    <th>Saan Gagamitin</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>departments</code>, <code>academic_programs</code>, <code>curricula</code></td>
-                    <td>Maintenance ng programs at curriculum versions (<code>version_number</code>, <code>effective_academic_year</code>).</td>
-                </tr>
-                <tr>
-                    <td><code>subjects</code>, <code>curriculum_subjects</code>, <code>subject_prerequisites</code></td>
-                    <td>Pag-assign ng subjects per year/semester at prerequisite rules per curriculum.</td>
-                </tr>
-                <tr>
-                    <td><code>sections</code>, <code>rooms</code>, <code>subject_offerings</code>, <code>offering_schedules</code></td>
-                    <td>Pag-create ng class sections, room schedules, instructor assignment, at conflict checks.</td>
-                </tr>
-                <tr>
-                    <td><code>enrollments</code>, <code>enrollment_items</code>, <code>vw_offering_availability</code></td>
-                    <td>Pag-validate ng student enrollments at pag-check ng available slots.</td>
-                </tr>
-                <tr>
-                    <td><code>grades</code>, <code>grade_audit_logs</code>, <code>grading_policies</code>, <code>vw_student_term_gwa</code>, <code>vw_student_cumulative_gwa</code></td>
-                    <td>Pag-validate/lock ng grades, audit trail, at GWA/TOR summary viewing.</td>
-                </tr>
-            </tbody>
-        </table>
+    <h2 class="section-title">Registrar Workspace Modules</h2>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h3 class="h6 fw-bold">1. Academic Programs &amp; Curricula</h3>
+                    <p class="small text-muted">Manage departments, programs, subjects (lec/lab units), versioned curricula, at subject prerequisites.</p>
+                </div>
+                <a asp-page="/Registrar/Curricula" class="btn btn-outline-maroon btn-sm">Open Curricula</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h3 class="h6 fw-bold">2. Sections &amp; Subject Offerings</h3>
+                    <p class="small text-muted">Manage terms, rooms, class sections, instructor assignments, at schedules na may conflict checking.</p>
+                </div>
+                <a asp-page="/Registrar/Offerings" class="btn btn-outline-maroon btn-sm">Open Offerings</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="border rounded p-3 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h3 class="h6 fw-bold">3. Enrollment &amp; Grade Validation</h3>
+                    <p class="small text-muted">I-validate ang student enrollments, i-lock ang submitted faculty grades, at tingnan ang GWA records.</p>
+                </div>
+                <a asp-page="/Registrar/Validation" class="btn btn-outline-maroon btn-sm">Open Validation</a>
+            </div>
+        </div>
     </div>
 </section>

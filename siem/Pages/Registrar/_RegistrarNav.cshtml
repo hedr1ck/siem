@@ -1,0 +1,22 @@
+﻿@{
+    string current = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+}
+
+<nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Registrar Sections">
+    <a asp-page="/Registrar/Index"
+       class="btn btn-sm @(current == "/Registrar/Index" ? "btn-yellow" : "btn-outline-maroon")">
+        Overview
+    </a>
+    <a asp-page="/Registrar/Curricula"
+       class="btn btn-sm @(current == "/Registrar/Curricula" ? "btn-yellow" : "btn-outline-maroon")">
+        Programs, Subjects &amp; Curricula
+    </a>
+    <a asp-page="/Registrar/Offerings"
+       class="btn btn-sm @(current == "/Registrar/Offerings" ? "btn-yellow" : "btn-outline-maroon")">
+        Sections, Rooms &amp; Offerings
+    </a>
+    <a asp-page="/Registrar/Validation"
+       class="btn btn-sm @(current == "/Registrar/Validation" ? "btn-yellow" : "btn-outline-maroon")">
+        Enrollment &amp; Grade Validation
+    </a>
+</nav>
