@@ -1,0 +1,169 @@
+@page
+@model siem.Pages.Student.IndexModel
+@{
+    ViewData["Title"] = "Online Enrollment";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Online Enrollment</h1>
+        @if (Model.Profile != null)
+        {
+            <p class="page-subtitle">
+                @Model.Profile.StudentNumber &middot; @Model.Profile.ProgramCode (@Model.Profile.CurriculumCode) &middot; Year @Model.Profile.YearLevel (@Model.Profile.AcademicStanding)
+            </p>
+        }
+    </div>
+    @if (Model.Enrollment != null)
+    {
+        <div class="term-box">
+            <strong>@Model.Enrollment.SchoolYear &middot; @Model.Enrollment.Semester</strong>
+            <span>@Model.Enrollment.TermStatus</span>
+        </div>
+    }
+</header>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+@if (Model.Profile == null)
+{
+    <section class="surface-card">
+        <p class="empty-text">No student profile is linked to this account.</p>
+    </section>
+}
+else if (Model.Enrollment == null)
+{
+    <section class="surface-card">
+        <p class="empty-text">No active academic term is currently set.</p>
+    </section>
+}
+else
+{
+    <section class="stats-grid mb-4">
+        <div class="stat-card">
+            <span class="stat-label">Enrollment Reference</span>
+            <strong class="stat-value">@(string.IsNullOrEmpty(Model.Enrollment.EnrollmentReference) ? "None" : Model.Enrollment.EnrollmentReference)</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Enrollment Status</span>
+            <strong class="stat-value">@Model.Enrollment.EnrollmentStatus</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Enrolled Units</span>
+            <strong class="stat-value">@Model.Enrollment.TotalEnrolledUnits.ToString("0.0") / @Model.Enrollment.MaxAllowedUnits.ToString("0.0")</strong>
+        </div>
+    </section>
+
+    <section class="surface-card mb-4">
+        <h2 class="section-title">My Enrolled Subjects</h2>
+        @if (Model.Enrollment.EnrolledSubjects.Count == 0)
+        {
+            <p class="empty-text">You have not enrolled in any subjects for this term yet.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table clean-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject</th>
+                            <th>Section</th>
+                            <th>Instructor</th>
+                            <th>Units</th>
+                            <th>Schedule</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Enrollment.EnrolledSubjects)
+                        {
+                            <tr>
+                                <td>@item.SubjectCode</td>
+                                <td>@item.SubjectTitle</td>
+                                <td class="text-nowrap">@item.SectionCode</td>
+                                <td>@item.InstructorName</td>
+                                <td>@item.Units.ToString("0.0")</td>
+                                <td>@item.Schedule</td>
+                                <td class="text-nowrap">
+                                    @if (item.CanDrop)
+                                    {
+                                        <form method="post" asp-page-handler="Drop" class="d-inline">
+                                            <input type="hidden" name="itemId" value="@item.EnrollmentItemId" />
+                                            <button type="submit" class="btn btn-outline-maroon btn-sm">Drop</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Locked</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="surface-card">
+        <h2 class="section-title">Available Curriculum Offerings</h2>
+        @if (Model.Offerings.Count == 0)
+        {
+            <p class="empty-text">No offerings found for your curriculum in the current term.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table clean-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject</th>
+                            <th>Units</th>
+                            <th>Section</th>
+                            <th>Instructor</th>
+                            <th>Slots</th>
+                            <th>Schedule</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var off in Model.Offerings)
+                        {
+                            <tr>
+                                <td>@off.SubjectCode</td>
+                                <td>@off.SubjectTitle</td>
+                                <td>@off.Units.ToString("0.0")</td>
+                                <td class="text-nowrap">@off.SectionCode</td>
+                                <td>@off.InstructorName</td>
+                                <td class="text-nowrap">@off.EnrolledCount / @off.MaxCapacity</td>
+                                <td>@off.Schedule</td>
+                                <td class="text-nowrap">
+                                    @if (off.IsEligible)
+                                    {
+                                        <form method="post" asp-page-handler="Enroll" class="d-inline">
+                                            <input type="hidden" name="offeringId" value="@off.SubjectOfferingId" />
+                                            <button type="submit" class="btn btn-yellow btn-sm">Enroll</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">@off.EligibilityNote</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

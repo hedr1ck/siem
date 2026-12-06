@@ -1,0 +1,56 @@
+@page
+@model siem.Pages.Chair.OfferingsModel
+@{
+    ViewData["Title"] = "Department Offerings";
+    string deptTitle = Model.Departments.Count > 0
+        ? string.Join(", ", Model.Departments.Select(d => d.Name))
+        : "No Department Assigned";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Department Subject Offerings</h1>
+        <p class="page-subtitle">@deptTitle (Current Term)</p>
+    </div>
+</header>
+
+<section class="surface-card">
+    @if (Model.Offerings.Count == 0)
+    {
+        <p class="empty-text">No offerings found for the current academic term.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Program</th>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Section</th>
+                        <th>Instructor</th>
+                        <th>Enrolled</th>
+                        <th>Status</th>
+                        <th>Schedule</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Offerings)
+                    {
+                        <tr>
+                            <td>@item.ProgramCode</td>
+                            <td>@item.SubjectCode</td>
+                            <td>@item.SubjectTitle</td>
+                            <td class="text-nowrap">@item.SectionCode</td>
+                            <td>@item.InstructorName</td>
+                            <td class="text-nowrap">@item.EnrolledCount / @item.MaxCapacity</td>
+                            <td>@item.Status</td>
+                            <td>@item.Schedule</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

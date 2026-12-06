@@ -1,0 +1,90 @@
+@page
+@model siem.Pages.Student.GradesModel
+@{
+    ViewData["Title"] = "Grades & GWA";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Grades &amp; Academic Records</h1>
+        @if (Model.PageData != null)
+        {
+            <p class="page-subtitle">
+                @Model.PageData.Profile.StudentNumber &middot; @Model.PageData.Profile.ProgramName (@Model.PageData.Profile.CurriculumCode)
+            </p>
+        }
+    </div>
+</header>
+
+@if (Model.PageData == null)
+{
+    <section class="surface-card">
+        <p class="empty-text">No student profile is linked to this account.</p>
+    </section>
+}
+else
+{
+    <section class="stats-grid mb-4">
+        <div class="stat-card">
+            <span class="stat-label">Academic Standing</span>
+            <strong class="stat-value">@Model.PageData.Profile.AcademicStanding</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Total Units Earned</span>
+            <strong class="stat-value">@Model.PageData.TotalUnitsEarned.ToString("0.0")</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Cumulative GWA</span>
+            <strong class="stat-value">@(Model.PageData.CumulativeGwa?.ToString("0.0000") ?? "N/A")</strong>
+        </div>
+    </section>
+
+    @if (Model.PageData.Terms.Count == 0)
+    {
+        <section class="surface-card">
+            <p class="empty-text">No grade records available yet.</p>
+        </section>
+    }
+    else
+    {
+        @foreach (var term in Model.PageData.Terms)
+        {
+            <section class="surface-card mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h2 class="section-title mb-0">@term.SchoolYear &middot; @term.Semester</h2>
+                    <span class="text-muted small">
+                        Units Earned: @term.UnitsEarned.ToString("0.0") &middot; Term GWA: @(term.TermGwa?.ToString("0.0000") ?? "Pending")
+                    </span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table clean-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Subject</th>
+                                <th>Units</th>
+                                <th>Grade</th>
+                                <th>Remarks</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var subj in term.Subjects)
+                            {
+                                <tr>
+                                    <td>@subj.SubjectCode</td>
+                                    <td>@subj.SubjectTitle</td>
+                                    <td>@subj.Units.ToString("0.0")</td>
+                                    <td>@subj.FinalGradeCode</td>
+                                    <td>@subj.Remarks</td>
+                                    <td>@subj.ValidationStatus</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    }
+}

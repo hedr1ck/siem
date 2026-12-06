@@ -1,0 +1,158 @@
+@page
+@model siem.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Users & Roles";
+    bool showCreateForm = !ViewData.ModelState.IsValid || !string.IsNullOrEmpty(Model.ErrorMessage);
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Users &amp; Roles</h1>
+        <p class="page-subtitle">Manage system accounts and role assignments</p>
+    </div>
+</header>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<details class="create-toggle mb-4" @(showCreateForm ? "open" : "")>
+    <summary class="btn btn-yellow mb-3">New Account</summary>
+    <section class="surface-card">
+        <h2 class="section-title">Create Account</h2>
+        <form method="post" asp-page-handler="Create" novalidate>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="NewUser.Username" class="form-label"></label>
+                    <input asp-for="NewUser.Username" class="form-control" />
+                    <span asp-validation-for="NewUser.Username" class="field-error"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewUser.Email" class="form-label"></label>
+                    <input asp-for="NewUser.Email" class="form-control" />
+                    <span asp-validation-for="NewUser.Email" class="field-error"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewUser.TempPassword" class="form-label"></label>
+                    <input asp-for="NewUser.TempPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="NewUser.TempPassword" class="field-error"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewUser.FirstName" class="form-label"></label>
+                    <input asp-for="NewUser.FirstName" class="form-control" />
+                    <span asp-validation-for="NewUser.FirstName" class="field-error"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewUser.MiddleName" class="form-label"></label>
+                    <input asp-for="NewUser.MiddleName" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewUser.LastName" class="form-label"></label>
+                    <input asp-for="NewUser.LastName" class="form-control" />
+                    <span asp-validation-for="NewUser.LastName" class="field-error"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewUser.ContactNumber" class="form-label"></label>
+                    <input asp-for="NewUser.ContactNumber" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label d-block">Assign Roles</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @foreach (var role in Model.Roles)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       name="NewUser.SelectedRoleIds"
+                                       value="@role.Id"
+                                       id="create-role-@role.Id" />
+                                <label class="form-check-label" for="create-role-@role.Id">@role.Name</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-yellow">Create User</button>
+                </div>
+            </div>
+        </form>
+    </section>
+</details>
+
+<section class="surface-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="section-title mb-0">Accounts</h2>
+        <form method="get" class="d-flex flex-wrap gap-2">
+            <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm filter-input" placeholder="Search username, name, email" />
+            <select name="RoleFilter" class="form-select form-select-sm filter-select">
+                <option value="">All Roles</option>
+                @foreach (var role in Model.Roles)
+                {
+                    <option value="@role.Code" selected="@(Model.RoleFilter == role.Code)">@role.Name</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-yellow btn-sm">Filter</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table clean-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th>Last Login</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    <tr>
+                        <td>@user.Username</td>
+                        <td>@user.FullName</td>
+                        <td>@user.Email</td>
+                        <td>@user.RoleNames</td>
+                        <td class="text-nowrap">
+                            @if (!user.IsActive)
+                            {
+                                <span class="text-danger fw-semibold">Inactive</span>
+                            }
+                            else if (user.IsLockedOut)
+                            {
+                                <span class="text-danger fw-semibold">Locked</span>
+                            }
+                            else
+                            {
+                                <span class="text-success fw-semibold">Active</span>
+                            }
+                        </td>
+                        <td class="text-nowrap">@(user.LastLoginAt?.ToString("MMM dd, HH:mm") ?? "Never")</td>
+                        <td class="text-nowrap">
+                            <a asp-page="/Admin/EditUser" asp-route-id="@user.Id" class="btn btn-outline-maroon btn-sm">Edit</a>
+                            @if (user.IsLockedOut)
+                            {
+                                <form method="post" asp-page-handler="Unlock" class="d-inline">
+                                    <input type="hidden" name="userId" value="@user.Id" />
+                                    <button type="submit" class="btn btn-yellow btn-sm">Unlock</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

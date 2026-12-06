@@ -1,0 +1,100 @@
+﻿@{
+    bool hideShell = (ViewData["HideShell"] as bool?) ?? false;
+    bool isAuthenticated = User.Identity != null && User.Identity.IsAuthenticated;
+    string userName = User.Identity?.Name ?? "";
+    string currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SIEM</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/siem.styles.css" asp-append-version="true" />
+</head>
+<body>
+@if (hideShell || !isAuthenticated)
+{
+    <main role="main">
+        @RenderBody()
+    </main>
+}
+else
+{
+    <div class="shell-layout">
+        <aside id="appSidebar" class="sidebar" aria-label="Navigation">
+            <div class="sidebar-top">
+                <a asp-page="/Index" class="sidebar-brand">SIEM</a>
+                <button type="button" class="sidebar-close d-lg-none" data-close-sidebar aria-label="Close menu">&times;</button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a asp-page="/Index" class="sidebar-link @(currentPage == "/Index" ? "active" : "")">Dashboard</a>
+
+                @if (User.IsInRole(siem.Models.RoleCodes.SysAdmin))
+                {
+                    <a asp-page="/Admin/Users" class="sidebar-link @(currentPage.StartsWith("/Admin/Users") || currentPage.StartsWith("/Admin/EditUser") ? "active" : "")">Users &amp; Roles</a>
+                    <a asp-page="/Admin/Settings" class="sidebar-link @(currentPage == "/Admin/Settings" ? "active" : "")">System Settings</a>
+                    <a asp-page="/Admin/AuditLogs" class="sidebar-link @(currentPage == "/Admin/AuditLogs" ? "active" : "")">Audit Logs</a>
+                }
+
+                @if (User.IsInRole(siem.Models.RoleCodes.DeptChair))
+                {
+                    <a asp-page="/Chair/Performance" class="sidebar-link @(currentPage == "/Chair/Performance" || currentPage == "/Chair/StudentGrades" ? "active" : "")">Student Performance</a>
+                    <a asp-page="/Chair/Offerings" class="sidebar-link @(currentPage == "/Chair/Offerings" ? "active" : "")">Department Offerings</a>
+                }
+
+                @if (User.IsInRole(siem.Models.RoleCodes.Admission) || User.IsInRole(siem.Models.RoleCodes.Registrar) || User.IsInRole(siem.Models.RoleCodes.SysAdmin))
+                {
+                    <a asp-page="/Admission/Index" class="sidebar-link @(currentPage.StartsWith("/Admission") ? "active" : "")">Admissions</a>
+                }
+
+                @if (User.IsInRole(siem.Models.RoleCodes.Registrar) || User.IsInRole(siem.Models.RoleCodes.SysAdmin))
+                {
+                    <a asp-page="/Registrar/Index" class="sidebar-link @(currentPage.StartsWith("/Registrar") ? "active" : "")">Registrar</a>
+                }
+
+                @if (User.IsInRole(siem.Models.RoleCodes.Faculty) || User.IsInRole(siem.Models.RoleCodes.DeptChair))
+                {
+                    <a asp-page="/Faculty/Index" class="sidebar-link @(currentPage.StartsWith("/Faculty") ? "active" : "")">Faculty Grading</a>
+                }
+
+                @if (User.IsInRole(siem.Models.RoleCodes.Student))
+                {
+                    <a asp-page="/Student/Index" class="sidebar-link @(currentPage == "/Student/Index" ? "active" : "")">Online Enrollment</a>
+                    <a asp-page="/Student/Grades" class="sidebar-link @(currentPage == "/Student/Grades" ? "active" : "")">Grades &amp; GWA</a>
+                    <a asp-page="/Student/Curriculum" class="sidebar-link @(currentPage == "/Student/Curriculum" ? "active" : "")">Curriculum</a>
+                }
+
+                <a asp-page="/Account/ChangePassword" class="sidebar-link @(currentPage == "/Account/ChangePassword" ? "active" : "")">Change Password</a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-user">@userName</div>
+                <form method="post" asp-page="/Account/Logout">
+                    <button type="submit" class="btn btn-yellow w-100 btn-sm">Sign Out</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="shell-content">
+            <header class="mobile-bar d-lg-none">
+                <button type="button" class="btn btn-yellow btn-sm" data-open-sidebar>Menu</button>
+                <span class="mobile-brand">SIEM</span>
+            </header>
+
+            <main role="main" class="main-container">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+}
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

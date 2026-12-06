@@ -1,0 +1,54 @@
+@page
+@model siem.Pages.Admission.IndexModel
+@{
+    ViewData["Title"] = "Admission Portal";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Student Registration &amp; Profiling</h1>
+        <p class="page-subtitle">Admission Officer workspace (To be completed)</p>
+    </div>
+</header>
+
+<section class="surface-card mb-4">
+    <h2 class="section-title">Mga Dapat Makita &amp; Gawin sa Module na Ito</h2>
+    <ul class="mb-0">
+        <li><strong>Student Registration Form:</strong> Mag-register ng bagong student (personal info, contact, address, guardian, previous school), mag-generate ng unique <code>student_number</code>, at i-assign ang <code>academic_program_id</code> at active <code>curriculum_id</code>.</li>
+        <li><strong>Student Classification:</strong> I-manage ang classification (<code>Freshman</code>, <code>Transferee</code>, <code>Continuing</code>, <code>Graduating</code>, <code>Graduated</code>) at year level.</li>
+        <li><strong>Admission Document Upload &amp; Verification:</strong> Mag-upload at mag-verify (<code>Pending</code> / <code>Verified</code> / <code>Rejected</code>) ng Birth Certificate, Valid ID, Form 138, Good Moral, o Transcript of Records.</li>
+        <li><strong>Student Login Account:</strong> Gamitin ang <code>AuthService.CreateUserAccountInTransactionAsync</code> para automatic na may hashed password at <code>STUDENT</code> role ang bagong student.</li>
+    </ul>
+</section>
+
+<section class="surface-card">
+    <h2 class="section-title">Database Tables na Tatawagin (<code>siem_db</code>)</h2>
+    <div class="table-responsive">
+        <table class="table clean-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Table Name</th>
+                    <th>Saan Gagamitin</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>users</code>, <code>user_roles</code>, <code>roles</code></td>
+                    <td>Para sa login credentials ng student (via <code>AuthService.CreateUserAccountInTransactionAsync</code>).</td>
+                </tr>
+                <tr>
+                    <td><code>students</code></td>
+                    <td>Main profile ng student (<code>student_number</code>, <code>academic_program_id</code>, <code>curriculum_id</code>, <code>classification</code>, <code>academic_standing</code>).</td>
+                </tr>
+                <tr>
+                    <td><code>student_documents</code></td>
+                    <td>Storage metadata at verification status ng uploaded admission files.</td>
+                </tr>
+                <tr>
+                    <td><code>academic_programs</code>, <code>curricula</code></td>
+                    <td>Pang-populate ng dropdown kapag nag-a-assign ng course at latest active curriculum sa bagong student.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>

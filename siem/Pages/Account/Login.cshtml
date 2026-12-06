@@ -1,0 +1,55 @@
+@page
+@model siem.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Sign In";
+    ViewData["HideShell"] = true;
+}
+
+<section class="login-wrapper">
+    <div class="login-card">
+        <div class="login-header">
+            <h1 class="login-title">SIEM</h1>
+            <p class="login-subtitle">Student Information and Enrollment Management</p>
+        </div>
+
+        <form method="post" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger form-alert" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Identifier" class="form-label"></label>
+                <input asp-for="Input.Identifier"
+                       id="login-identifier"
+                       class="form-control"
+                       autocomplete="username"
+                       autofocus />
+                <span asp-validation-for="Input.Identifier" class="field-error"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Password" class="form-label"></label>
+                <div class="password-field">
+                    <input asp-for="Input.Password"
+                           id="login-password"
+                           class="form-control"
+                           autocomplete="current-password" />
+                    <button type="button"
+                            class="password-toggle"
+                            data-toggle-password="login-password"
+                            aria-label="Show or hide password">Show</button>
+                </div>
+                <span asp-validation-for="Input.Password" class="field-error"></span>
+            </div>
+
+            <div class="mb-4 form-check">
+                <input asp-for="Input.RememberMe" class="form-check-input" />
+                <label asp-for="Input.RememberMe" class="form-check-label"></label>
+            </div>
+
+            <button type="submit" class="btn btn-yellow w-100">Sign In</button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

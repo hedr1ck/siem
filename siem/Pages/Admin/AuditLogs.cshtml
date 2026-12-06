@@ -1,0 +1,54 @@
+@page
+@model siem.Pages.Admin.AuditLogsModel
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Audit Logs</h1>
+        <p class="page-subtitle">Security events and administrative changes</p>
+    </div>
+</header>
+
+<section class="surface-card">
+    <form method="get" class="d-flex flex-wrap gap-2 mb-3">
+        <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm filter-input" placeholder="Search user or details" />
+        <select name="ActionFilter" class="form-select form-select-sm filter-select">
+            <option value="">All Actions</option>
+            @foreach (var action in Model.Actions)
+            {
+                <option value="@action" selected="@(Model.ActionFilter == action)">@action</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-yellow btn-sm">Filter</button>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table clean-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                    <th>Details</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.Logs)
+                {
+                    <tr>
+                        <td class="text-nowrap">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@log.Username</td>
+                        <td>@log.Action</td>
+                        <td>@log.EntityName @(string.IsNullOrEmpty(log.EntityId) ? "" : "#" + log.EntityId)</td>
+                        <td>@log.Details</td>
+                        <td class="text-nowrap">@log.IpAddress</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

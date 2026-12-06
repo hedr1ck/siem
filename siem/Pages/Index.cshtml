@@ -1,0 +1,233 @@
+﻿@page
+@using siem.Models
+@model IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+    string userName = User.Identity?.Name ?? "User";
+    string roleDisplay = User.FindFirst("RoleDisplay")?.Value ?? "";
+}
+
+@if (TempData["StatusMessage"] is string msg)
+{
+    <div class="alert alert-success mb-4" role="status">@msg</div>
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">@userName</h1>
+        <p class="page-subtitle">@roleDisplay</p>
+    </div>
+
+    @if (Model.Data.CurrentTerm != null)
+    {
+        <div class="term-box">
+            <strong>@Model.Data.CurrentTerm.SchoolYear &middot; @Model.Data.CurrentTerm.Semester</strong>
+            <span>@Model.Data.CurrentTerm.Status</span>
+        </div>
+    }
+</header>
+
+@if (Model.HasRole(RoleCodes.Student) && Model.Data.Student != null)
+{
+    var student = Model.Data.Student;
+
+    <section class="stats-grid mb-4">
+        <div class="stat-card">
+            <span class="stat-label">Student Number</span>
+            <strong class="stat-value">@student.StudentNumber</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Program &amp; Curriculum</span>
+            <strong class="stat-value">@student.CurriculumCode</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Current Units</span>
+            <strong class="stat-value">@student.CurrentUnits.ToString("0.0")</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Cumulative GWA</span>
+            <strong class="stat-value">@(student.CumulativeGwa?.ToString("0.0000") ?? "N/A")</strong>
+        </div>
+    </section>
+
+    <section class="surface-card mb-4">
+        <h2 class="section-title">Enrolled Subjects</h2>
+        @if (student.Subjects.Count == 0)
+        {
+            <p class="empty-text">No enrolled subjects for this term.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table clean-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject</th>
+                            <th>Section</th>
+                            <th>Units</th>
+                            <th>Schedule</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in student.Subjects)
+                        {
+                            <tr>
+                                <td>@item.SubjectCode</td>
+                                <td>@item.SubjectTitle</td>
+                                <td class="text-nowrap">@item.SectionCode</td>
+                                <td>@item.Units.ToString("0.0")</td>
+                                <td>@item.Schedule</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else
+{
+    <section class="stats-grid mb-4">
+        <div class="stat-card">
+            <span class="stat-label">Students</span>
+            <strong class="stat-value">@Model.Data.TotalStudents</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Enrolled This Term</span>
+            <strong class="stat-value">@Model.Data.CurrentEnrollments</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Open Offerings</span>
+            <strong class="stat-value">@Model.Data.OpenOfferingsCount</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Pending Reviews</span>
+            <strong class="stat-value">@(Model.Data.PendingDocuments + Model.Data.PendingGrades)</strong>
+        </div>
+    </section>
+}
+
+@if (Model.HasRole(RoleCodes.Faculty) && Model.Data.FacultyClasses.Count > 0)
+{
+    <section class="surface-card mb-4">
+        <h2 class="section-title">Assigned Classes</h2>
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Section</th>
+                        <th>Enrolled</th>
+                        <th>Schedule</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cls in Model.Data.FacultyClasses)
+                    {
+                        <tr>
+                            <td>@cls.SubjectCode</td>
+                            <td>@cls.SubjectTitle</td>
+                            <td class="text-nowrap">@cls.SectionCode</td>
+                            <td class="text-nowrap">@cls.EnrolledCount / @cls.MaxCapacity</td>
+                            <td>@cls.Schedule</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (Model.HasRole(RoleCodes.DeptChair) && Model.Data.DepartmentStandings.Count > 0)
+{
+    <section class="surface-card mb-4">
+        <h2 class="section-title">Department Academic Standing</h2>
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Program</th>
+                        <th>Standing</th>
+                        <th>Students</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Data.DepartmentStandings)
+                    {
+                        <tr>
+                            <td>@row.ProgramCode</td>
+                            <td>@row.Standing</td>
+                            <td>@row.Count</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (Model.Data.Offerings.Count > 0)
+{
+    <section class="surface-card mb-4">
+        <h2 class="section-title">Subject Offerings</h2>
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Section</th>
+                        <th>Instructor</th>
+                        <th>Slots</th>
+                        <th>Schedule</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var off in Model.Data.Offerings)
+                    {
+                        <tr>
+                            <td>@off.SubjectCode</td>
+                            <td>@off.SubjectTitle</td>
+                            <td class="text-nowrap">@off.SectionCode</td>
+                            <td>@off.InstructorName</td>
+                            <td class="text-nowrap">@off.EnrolledCount / @off.MaxCapacity</td>
+                            <td>@off.Schedule</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (Model.HasRole(RoleCodes.SysAdmin) && Model.Data.AuditLogs.Count > 0)
+{
+    <section class="surface-card">
+        <h2 class="section-title">Recent Activity</h2>
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model.Data.AuditLogs)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@log.CreatedAt.ToString("MMM dd, HH:mm")</td>
+                            <td>@log.Username</td>
+                            <td>@log.Action</td>
+                            <td>@log.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

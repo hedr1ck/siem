@@ -1,0 +1,151 @@
+@page
+@model siem.Pages.Chair.PerformanceModel
+@{
+    ViewData["Title"] = "Student Performance";
+    string deptTitle = Model.Departments.Count > 0
+        ? string.Join(", ", Model.Departments.Select(d => d.Name))
+        : "No Department Assigned";
+    string[] standings = new[] { "Regular", "Irregular", "Probation", "Dismissed", "Graduated" };
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Student Academic Performance</h1>
+        <p class="page-subtitle">@deptTitle</p>
+    </div>
+</header>
+
+<section class="stats-grid mb-4">
+    <div class="stat-card">
+        <span class="stat-label">Students Listed</span>
+        <strong class="stat-value">@Model.Students.Count</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Regular Standing</span>
+        <strong class="stat-value">@Model.RegularCount</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Irregular / Probation</span>
+        <strong class="stat-value">@Model.AtRiskCount</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Average GWA</span>
+        <strong class="stat-value">@(Model.AverageGwa?.ToString("0.0000") ?? "N/A")</strong>
+    </div>
+</section>
+
+<section class="surface-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="section-title mb-0">Students</h2>
+        <form method="get" class="d-flex flex-wrap gap-2">
+            <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm filter-input" placeholder="Student no. or name" />
+            <select name="ProgramFilter" class="form-select form-select-sm filter-select">
+                <option value="">All Programs</option>
+                @foreach (var prog in Model.Programs)
+                {
+                    <option value="@prog.Code" selected="@(Model.ProgramFilter == prog.Code)">@prog.Code</option>
+                }
+            </select>
+            <select name="YearFilter" class="form-select form-select-sm filter-select">
+                <option value="">All Years</option>
+                @for (byte yr = 1; yr <= 4; yr++)
+                {
+                    <option value="@yr" selected="@(Model.YearFilter == yr)">Year @yr</option>
+                }
+            </select>
+            <select name="StandingFilter" class="form-select form-select-sm filter-select">
+                <option value="">All Standings</option>
+                @foreach (var st in standings)
+                {
+                    <option value="@st" selected="@(Model.StandingFilter == st)">@st</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-yellow btn-sm">Filter</button>
+        </form>
+    </div>
+
+    @if (Model.Students.Count == 0)
+    {
+        <p class="empty-text">No students found matching the selected filters.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student No.</th>
+                        <th>Name</th>
+                        <th>Program</th>
+                        <th>Curriculum</th>
+                        <th>Year</th>
+                        <th>Standing</th>
+                        <th>Earned Units</th>
+                        <th>GWA</th>
+                        <th>Failed / INC</th>
+                        <th>Record</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var stu in Model.Students)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@stu.StudentNumber</td>
+                            <td>@stu.StudentName</td>
+                            <td>@stu.ProgramCode</td>
+                            <td class="text-nowrap">@stu.CurriculumCode</td>
+                            <td>@stu.YearLevel</td>
+                            <td>@stu.AcademicStanding</td>
+                            <td>@stu.UnitsEarned.ToString("0.0")</td>
+                            <td>@(stu.CumulativeGwa?.ToString("0.0000") ?? "N/A")</td>
+                            <td class="text-nowrap">@stu.FailedCount / @stu.IncCount</td>
+                            <td>
+                                <a asp-page="/Chair/StudentGrades" asp-route-id="@stu.StudentId" class="btn btn-yellow btn-sm">Grades</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="surface-card">
+    <h2 class="section-title">Subject Pass / Fail Summary</h2>
+    @if (Model.SubjectStats.Count == 0)
+    {
+        <p class="empty-text">No validated grades recorded for this department yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Graded</th>
+                        <th>Passed</th>
+                        <th>Failed</th>
+                        <th>INC</th>
+                        <th>Average Grade</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.SubjectStats)
+                    {
+                        <tr>
+                            <td>@row.SubjectCode</td>
+                            <td>@row.SubjectTitle</td>
+                            <td>@row.TotalGraded</td>
+                            <td>@row.PassedCount</td>
+                            <td>@row.FailedCount</td>
+                            <td>@row.IncCount</td>
+                            <td>@(row.AverageGradePoint?.ToString("0.0000") ?? "N/A")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

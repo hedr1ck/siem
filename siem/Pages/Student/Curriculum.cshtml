@@ -1,0 +1,54 @@
+@page
+@model siem.Pages.Student.CurriculumModel
+@{
+    ViewData["Title"] = "Curriculum Checklist";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Curriculum Checklist</h1>
+        @if (Model.Profile != null)
+        {
+            <p class="page-subtitle">@Model.Profile.ProgramName &middot; @Model.Profile.CurriculumCode</p>
+        }
+    </div>
+</header>
+
+<section class="surface-card">
+    @if (Model.Checklist.Count == 0)
+    {
+        <p class="empty-text">No curriculum subjects found.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Year / Sem</th>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Units</th>
+                        <th>Prerequisites</th>
+                        <th>Status</th>
+                        <th>Grade</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Checklist)
+                    {
+                        <tr>
+                            <td class="text-nowrap">Year @item.RecommendedYearLevel &middot; @item.RecommendedSemester</td>
+                            <td>@item.SubjectCode</td>
+                            <td>@item.SubjectTitle</td>
+                            <td>@item.TotalUnits.ToString("0.0")</td>
+                            <td>@item.Prerequisites</td>
+                            <td class="text-nowrap">@item.CompletionStatus</td>
+                            <td>@item.GradeEarned</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

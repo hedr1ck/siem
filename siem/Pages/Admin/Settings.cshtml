@@ -1,0 +1,130 @@
+@page
+@model siem.Pages.Admin.SettingsModel
+@{
+    ViewData["Title"] = "System Settings";
+    string[] termStatuses = new[] { "Upcoming", "Open for Enrollment", "Ongoing", "Completed", "Closed" };
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">System Settings</h1>
+        <p class="page-subtitle">General configuration and academic terms</p>
+    </div>
+</header>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="surface-card form-card mb-4">
+    <h2 class="section-title">General Settings</h2>
+    <form method="post" asp-page-handler="SaveSettings">
+        <div class="mb-3">
+            <label asp-for="General.InstitutionName" class="form-label"></label>
+            <input asp-for="General.InstitutionName" class="form-control" required />
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-sm-4">
+                <label asp-for="General.DefaultMaxUnits" class="form-label"></label>
+                <input asp-for="General.DefaultMaxUnits" class="form-control" type="number" step="0.5" min="3" max="30" required />
+            </div>
+            <div class="col-sm-4">
+                <label asp-for="General.MaxUploadSizeMb" class="form-label"></label>
+                <input asp-for="General.MaxUploadSizeMb" class="form-control" type="number" min="1" max="50" required />
+            </div>
+            <div class="col-sm-4">
+                <label asp-for="General.IncCompletionMonths" class="form-label"></label>
+                <input asp-for="General.IncCompletionMonths" class="form-control" type="number" min="1" max="24" required />
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-yellow">Save Settings</button>
+    </form>
+</section>
+
+<section class="surface-card mb-4">
+    <h2 class="section-title">Academic Terms</h2>
+    <div class="table-responsive">
+        <table class="table clean-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Term</th>
+                    <th>Dates</th>
+                    <th>Status</th>
+                    <th>Active</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var term in Model.Terms)
+                {
+                    <tr>
+                        <td class="text-nowrap fw-semibold">@term.SchoolYear &middot; @term.Semester</td>
+                        <td class="text-nowrap">@term.StartDate.ToString("MMM yyyy") - @term.EndDate.ToString("MMM yyyy")</td>
+                        <td>
+                            <form method="post" asp-page-handler="ChangeStatus" class="d-flex gap-2 align-items-center">
+                                <input type="hidden" name="termId" value="@term.Id" />
+                                <select name="status" class="form-select form-select-sm filter-select">
+                                    @foreach (var st in termStatuses)
+                                    {
+                                        <option value="@st" selected="@(term.Status == st)">@st</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-outline-maroon btn-sm">Update</button>
+                            </form>
+                        </td>
+                        <td class="text-nowrap">
+                            @if (term.IsCurrent)
+                            {
+                                <span class="fw-semibold text-success">Current</span>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="SetCurrentTerm" class="d-inline">
+                                    <input type="hidden" name="termId" value="@term.Id" />
+                                    <button type="submit" class="btn btn-yellow btn-sm">Set Current</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="surface-card">
+    <h2 class="section-title">Add New Term</h2>
+    <form method="post" asp-page-handler="CreateTerm">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label asp-for="NewTerm.SchoolYear" class="form-label"></label>
+                <input asp-for="NewTerm.SchoolYear" class="form-control" placeholder="2026-2027" required />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="NewTerm.Semester" class="form-label"></label>
+                <select asp-for="NewTerm.Semester" class="form-select">
+                    <option value="1st Semester">1st Semester</option>
+                    <option value="2nd Semester">2nd Semester</option>
+                    <option value="Summer">Summer</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="NewTerm.StartDate" class="form-label"></label>
+                <input asp-for="NewTerm.StartDate" class="form-control" type="date" required />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="NewTerm.EndDate" class="form-label"></label>
+                <input asp-for="NewTerm.EndDate" class="form-control" type="date" required />
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-yellow">Add Term</button>
+            </div>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,72 @@
+@page "{id:long}"
+@model siem.Pages.Chair.StudentGradesModel
+@{
+    ViewData["Title"] = "Student Academic Record";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">@Model.Student.FullName</h1>
+        <p class="page-subtitle">@Model.Student.StudentNumber &middot; @Model.Student.ProgramName (@Model.Student.CurriculumCode)</p>
+    </div>
+    <a asp-page="/Chair/Performance" class="btn btn-outline-maroon">Back to Performance</a>
+</header>
+
+<section class="stats-grid mb-4">
+    <div class="stat-card">
+        <span class="stat-label">Year &amp; Classification</span>
+        <strong class="stat-value">Year @Model.Student.YearLevel &middot; @Model.Student.Classification</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Academic Standing</span>
+        <strong class="stat-value">@Model.Student.AcademicStanding</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Units Earned</span>
+        <strong class="stat-value">@Model.Student.UnitsEarned.ToString("0.0")</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Cumulative GWA</span>
+        <strong class="stat-value">@(Model.Student.CumulativeGwa?.ToString("0.0000") ?? "N/A")</strong>
+    </div>
+</section>
+
+<section class="surface-card">
+    <h2 class="section-title">Academic Record</h2>
+    @if (Model.Grades.Count == 0)
+    {
+        <p class="empty-text">No enrollment records found for this student.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Term</th>
+                        <th>Code</th>
+                        <th>Subject</th>
+                        <th>Units</th>
+                        <th>Grade</th>
+                        <th>Remarks</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var g in Model.Grades)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@g.SchoolYear &middot; @g.Semester</td>
+                            <td>@g.SubjectCode</td>
+                            <td>@g.SubjectTitle</td>
+                            <td>@g.Units.ToString("0.0")</td>
+                            <td>@g.FinalGradeCode</td>
+                            <td>@g.Remarks</td>
+                            <td>@g.ValidationStatus</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

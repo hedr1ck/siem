@@ -1,0 +1,19 @@
+# Visual Studio & IDE
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET Build outputs
+bin/
+obj/
+out/
+
+# Local secrets & environment files (never commit credentials)
+.env
+appsettings.*.local.json
+
+# OS / Temp
+Thumbs.db
+.DS_Store
