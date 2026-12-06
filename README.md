@@ -4,7 +4,34 @@ ASP.NET Core Razor Pages (`.NET 10`) web app na naka-connect sa MySQL/MariaDB (`
 
 ---
 
-## 1. Local Setup (Para sa Groupmates)
+## 1. Paano Kunin ang Project Gamit ang Git (Unang Gagawin ng Groupmates)
+
+### First Time Setup (Clone + Gumawa ng Sariling Branch)
+Buksan ang **Terminal / PowerShell** sa folder kung saan mo gusto i-save ang project (hal. `C:\Users\<Name>\source\repos`), tapos i-run ito:
+```powershell
+git clone https://github.com/hedr1ck/siem.git
+cd siem
+git checkout -b feature/<pangalan-o-role-mo>
+```
+*(Example: `git checkout -b feature/admission`, `feature/registrar`, o `feature/faculty` para hindi mag-conflict sa `main`.)*
+
+### Paano Mag-update at Mag-upload ng Ginawa Mo
+1. **Bago mag-code (kunin ang latest changes galing `main`):**
+   ```powershell
+   git pull origin main
+   ```
+2. **Kapag tapos ka na mag-code (i-save at i-push sa GitHub):**
+   ```powershell
+   git add .
+   git commit -m "Describe kung ano ang ginawa mo"
+   git push -u origin HEAD
+   ```
+
+*(Tapos puwede na i-bukas sa Visual Studio ang `siem.slnx` o `siem/siem.csproj` at gawin ang Step 2 sa ibaba.)*
+
+---
+
+## 2. Local Setup (XAMPP & Database)
 
 1. Buksan ang **XAMPP Control Panel** at i-start ang **Apache** at **MySQL**.
 2. Buksan ang `http://localhost/phpmyadmin` at i-import nang sunod:
@@ -19,7 +46,7 @@ ASP.NET Core Razor Pages (`.NET 10`) web app na naka-connect sa MySQL/MariaDB (`
 
 ---
 
-## 2. Mga Seeded Accounts
+## 3. Mga Seeded Accounts
 
 *(Sa unang start ng app, automatic na iha-hash ang `Seed:DefaultPassword` para sa mga seeded accounts.)*
 
@@ -35,7 +62,7 @@ ASP.NET Core Razor Pages (`.NET 10`) web app na naka-connect sa MySQL/MariaDB (`
 
 ---
 
-## 3. Folder Ownership (Para Iwas Merge Conflicts)
+## 4. Folder Ownership (Para Iwas Merge Conflicts)
 
 - **Shared / Completed Core (Huwag galawin kung hindi napag-usapan)**
   - `siem/Program.cs` — RBAC policies at folder authorization
@@ -52,7 +79,7 @@ ASP.NET Core Razor Pages (`.NET 10`) web app na naka-connect sa MySQL/MariaDB (`
 
 ---
 
-## 4. Gabay Per Module: Ano ang Gagawin & Anong Database Tables ang Tatawagin
+## 5. Gabay Per Module: Ano ang Gagawin & Anong Database Tables ang Tatawagin
 
 ### A. Admission (`siem/Pages/Admission/`)
 - **Mga Dapat Gawin:**
@@ -95,7 +122,7 @@ ASP.NET Core Razor Pages (`.NET 10`) web app na naka-connect sa MySQL/MariaDB (`
 
 ---
 
-## 5. Quick C# & UI Snippets
+## 6. Quick C# & UI Snippets
 
 ### Pag-query sa MySQL Gamit ang `DatabaseHelper`
 ```csharp
