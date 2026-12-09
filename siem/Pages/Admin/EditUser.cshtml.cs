@@ -21,9 +21,6 @@ public class EditUserModel : PageModel
     [BindProperty]
     public EditInput Input { get; set; } = new EditInput();
 
-    [BindProperty]
-    public string NewTempPassword { get; set; } = "";
-
     public List<RoleOption> Roles { get; set; } = new List<RoleOption>();
     public bool IsLockedOut { get; set; }
 
@@ -92,20 +89,20 @@ public class EditUserModel : PageModel
         return RedirectToPage("/Admin/Users");
     }
 
-    public async Task<IActionResult> OnPostResetPasswordAsync()
+    public async Task<IActionResult> OnPostResetPasswordAsync(ulong id, string newTempPassword)
     {
         ulong adminId = ulong.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         string? ip = HttpContext.Connection.RemoteIpAddress?.ToString();
 
-        var result = await _adminService.ResetPasswordAsync(Input.Id, NewTempPassword, adminId, ip);
+        var result = await _adminService.ResetPasswordAsync(id, newTempPassword, adminId, ip);
         if (!result.Success)
         {
             ErrorMessage = result.Message;
-            return RedirectToPage(new { id = Input.Id });
+            return RedirectToPage(new { id });
         }
 
         StatusMessage = result.Message;
-        return RedirectToPage(new { id = Input.Id });
+        return RedirectToPage(new { id });
     }
 
     public class EditInput

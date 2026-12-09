@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using siem.Data;
@@ -14,6 +15,7 @@ builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<ChairService>();
 builder.Services.AddScoped<StudentService>();
+builder.Services.AddScoped<AdmissionService>();
 builder.Services.AddScoped<FacultyService>();
 
 // Cookie authentication
@@ -31,15 +33,38 @@ builder.Services
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromMinutes(timeoutMinutes);
         options.SlidingExpiration = true;
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnValidatePrincipal = async context =>
+            {
+                string? rawId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!ulong.TryParse(rawId, out ulong userId))
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
+
+                var authService = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
+                var freshPrincipal = await authService.RefreshPrincipalAsync(userId);
+                if (freshPrincipal == null)
+                {
+                    context.RejectPrincipal();
+                    return;
+                }
+
+                context.ReplacePrincipal(freshPrincipal);
+                context.ShouldRenew = true;
+            }
+        };
     });
 
-// Role-based policies
+// Role-based policies (strict 1-to-1 with roles assigned by System Admin)
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("SysAdminOnly", p => p.RequireRole(RoleCodes.SysAdmin));
-    options.AddPolicy("RegistrarOrAdmin", p => p.RequireRole(RoleCodes.Registrar, RoleCodes.SysAdmin));
-    options.AddPolicy("AdmissionAccess", p => p.RequireRole(RoleCodes.Admission, RoleCodes.Registrar, RoleCodes.SysAdmin));
-    options.AddPolicy("FacultyAccess", p => p.RequireRole(RoleCodes.Faculty, RoleCodes.DeptChair));
+    options.AddPolicy("RegistrarOnly", p => p.RequireRole(RoleCodes.Registrar));
+    options.AddPolicy("AdmissionAccess", p => p.RequireRole(RoleCodes.Admission));
+    options.AddPolicy("FacultyAccess", p => p.RequireRole(RoleCodes.Faculty));
     options.AddPolicy("StudentOnly", p => p.RequireRole(RoleCodes.Student));
     options.AddPolicy("DeptChairAccess", p => p.RequireRole(RoleCodes.DeptChair));
 });
@@ -51,7 +76,7 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/Admin", "SysAdminOnly");
     options.Conventions.AuthorizeFolder("/Chair", "DeptChairAccess");
     options.Conventions.AuthorizeFolder("/Admission", "AdmissionAccess");
-    options.Conventions.AuthorizeFolder("/Registrar", "RegistrarOrAdmin");
+    options.Conventions.AuthorizeFolder("/Registrar", "RegistrarOnly");
     options.Conventions.AuthorizeFolder("/Faculty", "FacultyAccess");
     options.Conventions.AuthorizeFolder("/Student", "StudentOnly");
     options.Conventions.AllowAnonymousToPage("/Account/Login");

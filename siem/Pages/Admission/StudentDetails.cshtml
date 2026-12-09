@@ -1,0 +1,264 @@
+@page "{id:long}"
+@model siem.Pages.Admission.StudentDetailsModel
+@{
+    ViewData["Title"] = "Student Profile & Documents";
+    string[] classifications = new[] { "Freshman", "Transferee", "Continuing", "Graduating", "Graduated" };
+    string[] docTypes = new[]
+    {
+        "Birth Certificate",
+        "Valid ID",
+        "Form 138 / Report Card",
+        "Certificate of Good Moral",
+        "Transcript of Records",
+        "Honorable Dismissal",
+        "ID Photo",
+        "Other"
+    };
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">@Model.Input.FirstName @Model.Input.LastName</h1>
+        <p class="page-subtitle">Student No.: <strong>@Model.Input.StudentNumber</strong></p>
+    </div>
+    <a asp-page="/Admission/Index" class="btn btn-outline-maroon">Back to Directory</a>
+</header>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="surface-card mb-4">
+    <h2 class="section-title">Student Profile &amp; Classification</h2>
+    <form method="post" asp-page-handler="UpdateProfile" novalidate>
+        <div asp-validation-summary="All" class="alert alert-danger form-alert mb-3" role="alert"></div>
+        <input type="hidden" asp-for="Input.StudentId" />
+        <input type="hidden" asp-for="Input.UserId" />
+        <input type="hidden" asp-for="Input.StudentNumber" />
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Input.FirstName" class="form-label"></label>
+                <input asp-for="Input.FirstName" class="form-control" />
+                <span asp-validation-for="Input.FirstName" class="field-error"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Input.MiddleName" class="form-label"></label>
+                <input asp-for="Input.MiddleName" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Input.LastName" class="form-label"></label>
+                <input asp-for="Input.LastName" class="form-control" />
+                <span asp-validation-for="Input.LastName" class="field-error"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Input.Email" class="form-label"></label>
+                <input asp-for="Input.Email" class="form-control" />
+                <span asp-validation-for="Input.Email" class="field-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.ContactNumber" class="form-label"></label>
+                <input asp-for="Input.ContactNumber" class="form-control" />
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Input.CurriculumId" class="form-label"></label>
+                <select asp-for="Input.CurriculumId" class="form-select">
+                    @foreach (var opt in Model.Curricula)
+                    {
+                        <option value="@opt.CurriculumId">
+                            @opt.ProgramCode &mdash; @opt.CurriculumCode @(opt.IsActive ? "" : "(Legacy)")
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Input.YearLevel" class="form-label"></label>
+                <select asp-for="Input.YearLevel" class="form-select">
+                    @for (byte yr = 1; yr <= 6; yr++)
+                    {
+                        <option value="@yr">Year @yr</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Input.Classification" class="form-label"></label>
+                <select asp-for="Input.Classification" class="form-select">
+                    @foreach (var cls in classifications)
+                    {
+                        <option value="@cls">@cls</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Input.AcademicStanding" class="form-label"></label>
+                <select asp-for="Input.AcademicStanding" class="form-select">
+                    <option value="Regular">Regular</option>
+                    <option value="Irregular">Irregular</option>
+                    <option value="Probation">Probation</option>
+                    <option value="Dismissed">Dismissed</option>
+                    <option value="Graduated">Graduated</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="Input.DateOfBirth" class="form-label"></label>
+                <input asp-for="Input.DateOfBirth" class="form-control" type="date" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Input.Sex" class="form-label"></label>
+                <select asp-for="Input.Sex" class="form-select">
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Input.CivilStatus" class="form-label"></label>
+                <select asp-for="Input.CivilStatus" class="form-select">
+                    <option value="Single">Single</option>
+                    <option value="Married">Married</option>
+                    <option value="Widowed">Widowed</option>
+                    <option value="Separated">Separated</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Input.Nationality" class="form-label"></label>
+                <input asp-for="Input.Nationality" class="form-control" />
+            </div>
+
+            <div class="col-md-12">
+                <label asp-for="Input.HomeAddress" class="form-label"></label>
+                <input asp-for="Input.HomeAddress" class="form-control" />
+                <span asp-validation-for="Input.HomeAddress" class="field-error"></span>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="Input.GuardianName" class="form-label"></label>
+                <input asp-for="Input.GuardianName" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Input.GuardianContact" class="form-label"></label>
+                <input asp-for="Input.GuardianContact" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Input.PreviousSchool" class="form-label"></label>
+                <input asp-for="Input.PreviousSchool" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Input.PreviousSchoolYear" class="form-label"></label>
+                <input asp-for="Input.PreviousSchoolYear" class="form-control" />
+            </div>
+
+            <div class="col-12">
+                <button type="submit" class="btn btn-yellow">Save Profile</button>
+            </div>
+        </div>
+    </form>
+</section>
+
+<section class="surface-card mb-4">
+    <h2 class="section-title">Upload Admission Document</h2>
+    <form method="post" asp-page-handler="UploadDocument" asp-route-id="@Model.Input.StudentId" enctype="multipart/form-data">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="doc-type-select" class="form-label">Document Type</label>
+                <select id="doc-type-select" name="DocumentType" class="form-select">
+                    @foreach (var dt in docTypes)
+                    {
+                        <option value="@dt">@dt</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="doc-file-input" class="form-label">File (PDF, JPG, PNG &mdash; max @Model.MaxUploadMb MB)</label>
+                <input id="doc-file-input" name="UploadFile" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-yellow w-100">Upload</button>
+            </div>
+        </div>
+    </form>
+</section>
+
+<section class="surface-card">
+    <h2 class="section-title">Submitted Admission Documents</h2>
+    @if (Model.Documents.Count == 0)
+    {
+        <p class="empty-text">No admission documents uploaded yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>File</th>
+                        <th>Size</th>
+                        <th>Status</th>
+                        <th>Uploaded</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var doc in Model.Documents)
+                    {
+                        <tr>
+                            <td class="text-nowrap fw-semibold">@doc.DocumentType</td>
+                            <td>
+                                <div>@doc.OriginalFileName</div>
+                                @if (!string.IsNullOrWhiteSpace(doc.Remarks))
+                                {
+                                    <div class="small text-muted">Remarks: @doc.Remarks</div>
+                                }
+                            </td>
+                            <td class="text-nowrap">@((doc.FileSizeBytes / 1024.0).ToString("0.0")) KB</td>
+                            <td class="text-nowrap">
+                                @if (doc.VerificationStatus == "Verified")
+                                {
+                                    <span class="text-success fw-semibold">Verified</span>
+                                }
+                                else if (doc.VerificationStatus == "Rejected")
+                                {
+                                    <span class="text-danger fw-semibold">Rejected</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fw-semibold">Pending</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">@doc.UploadedAt.ToString("MMM dd, yyyy")</td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1 align-items-center">
+                                    <a asp-page="/Admission/StudentDetails"
+                                       asp-page-handler="DownloadDocument"
+                                       asp-route-id="@Model.Input.StudentId"
+                                       asp-route-documentId="@doc.Id"
+                                       class="btn btn-outline-maroon btn-sm">Download</a>
+
+                                    <form method="post" asp-page-handler="VerifyDocument" asp-route-id="@Model.Input.StudentId" class="d-flex gap-1 align-items-center">
+                                        <input type="hidden" name="documentId" value="@doc.Id" />
+                                        <input type="text" name="remarks" value="@doc.Remarks" class="form-control form-control-sm remarks-input" placeholder="Remarks" />
+                                        <button type="submit" name="status" value="Verified" class="btn btn-yellow btn-sm">Verify</button>
+                                        <button type="submit" name="status" value="Rejected" class="btn btn-outline-danger btn-sm">Reject</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

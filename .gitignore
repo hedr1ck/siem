@@ -14,6 +14,9 @@ out/
 .env
 appsettings.*.local.json
 
+# Uploaded admission documents
+App_Data/
+
 # OS / Temp
 Thumbs.db
 .DS_Store

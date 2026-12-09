@@ -1,0 +1,390 @@
+﻿@page
+@model siem.Pages.Registrar.CurriculaModel
+@{
+    ViewData["Title"] = "Programs, Subjects & Curricula";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Programs, Subjects &amp; Versioned Curricula</h1>
+        <p class="page-subtitle">Manage departments, academic programs, subjects, curriculum versions, and prerequisites.</p>
+    </div>
+</header>
+
+<partial name="_RegistrarNav" />
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert @(Model.IsError ? "alert-danger" : "alert-success") mb-4" role="alert">
+        @Model.StatusMessage
+    </div>
+}
+
+<!-- 1. VERSIONED CURRICULA & SUBJECT MAPPING -->
+<section class="surface-card mb-4">
+    <h2 class="section-title">1. Versioned Curricula</h2>
+    <form method="post" asp-page-handler="AddCurriculum" class="row g-2 align-items-end mb-3">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Academic Program</label>
+            <select name="AcademicProgramId" class="form-select form-select-sm" required>
+                <option value="">-- Select Program --</option>
+                @foreach (var p in Model.Programs)
+                {
+                    <option value="@p.Id">@p.ProgramCode - @p.ProgramName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Curriculum Code</label>
+            <input type="text" name="CurriculumCode" class="form-control form-control-sm" placeholder="BSIT-2027" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Effective SY</label>
+            <input type="text" name="EffectiveAcademicYear" class="form-control form-control-sm" placeholder="2027-2028" required />
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold">Version</label>
+            <input type="number" name="VersionNumber" class="form-control form-control-sm" value="1" min="1" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Description</label>
+            <input type="text" name="Description" class="form-control form-control-sm" placeholder="Revised CMO Curriculum" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-yellow btn-sm w-100">Add Curriculum Version</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table clean-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Program</th>
+                    <th>Effective SY</th>
+                    <th>Version</th>
+                    <th>Total Units</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Curricula)
+                {
+                    <tr class="@(Model.SelectedCurriculumId == c.Id ? "table-warning" : "")">
+                        <td><strong>@c.CurriculumCode</strong></td>
+                        <td>@c.ProgramCode</td>
+                        <td>@c.EffectiveAcademicYear</td>
+                        <td>v@(c.VersionNumber)</td>
+                        <td>@c.TotalRequiredUnits.ToString("0.0")</td>
+                        <td>
+                            <span class="badge @(c.IsActive ? "bg-success" : "bg-secondary")">
+                                @(c.IsActive ? "Active" : "Archived / Old Version")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-page="/Registrar/Curricula" asp-route-curriculumId="@c.Id" class="btn btn-outline-maroon btn-sm">
+                                Manage Subjects
+                            </a>
+                            <form method="post" asp-page-handler="ToggleCurriculumStatus" class="d-inline">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    @(c.IsActive ? "Archive" : "Activate")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- 2. CURRICULUM SUBJECTS & PREREQUISITES FOR SELECTED CURRICULUM -->
+@if (Model.SelectedCurriculum != null)
+{
+    <section class="surface-card mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="section-title mb-0">
+                    2. Subjects &amp; Prerequisites — @Model.SelectedCurriculum.CurriculumCode (v@(Model.SelectedCurriculum.VersionNumber))
+                </h2>
+                <small class="text-muted">Changes here apply only to this curriculum version without affecting older versions.</small>
+            </div>
+        </div>
+
+        <!-- Add Subject to Curriculum -->
+        <form method="post" asp-page-handler="AddCurriculumSubject" class="row g-2 align-items-end mb-3">
+            <input type="hidden" name="CurriculumId" value="@Model.SelectedCurriculum.Id" />
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Subject</label>
+                <select name="SubjectId" class="form-select form-select-sm" required>
+                    <option value="">-- Select Subject --</option>
+                    @foreach (var s in Model.Subjects)
+                    {
+                        <option value="@s.Id">@s.SubjectCode - @s.SubjectTitle (@s.TotalUnits.ToString("0.0") u)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Year Level</label>
+                <select name="RecommendedYearLevel" class="form-select form-select-sm" required>
+                    <option value="1">1st Year</option>
+                    <option value="2">2nd Year</option>
+                    <option value="3">3rd Year</option>
+                    <option value="4">4th Year</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Semester</label>
+                <select name="RecommendedSemester" class="form-select form-select-sm" required>
+                    <option value="1st Semester">1st Semester</option>
+                    <option value="2nd Semester">2nd Semester</option>
+                    <option value="Summer">Summer</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="form-check mb-1">
+                    <input class="form-check-input" type="checkbox" name="IsElective" value="true" id="chkElective" />
+                    <label class="form-check-label small" for="chkElective">Elective Subject</label>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-yellow btn-sm w-100">Assign to Curriculum</button>
+            </div>
+        </form>
+
+        <!-- Add Prerequisite to Curriculum -->
+        <form method="post" asp-page-handler="AddPrerequisite" class="row g-2 align-items-end mb-4 pt-2 border-top">
+            <input type="hidden" name="CurriculumId" value="@Model.SelectedCurriculum.Id" />
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Target Subject</label>
+                <select name="SubjectId" class="form-select form-select-sm" required>
+                    <option value="">-- Select Subject --</option>
+                    @foreach (var cs in Model.SelectedCurriculumSubjects)
+                    {
+                        <option value="@cs.SubjectId">@cs.SubjectCode - @cs.SubjectTitle</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Required Prerequisite / Corequisite</label>
+                <select name="PrerequisiteSubjectId" class="form-select form-select-sm" required>
+                    <option value="">-- Select Prerequisite Subject --</option>
+                    @foreach (var s in Model.Subjects)
+                    {
+                        <option value="@s.Id">@s.SubjectCode - @s.SubjectTitle</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Type</label>
+                <select name="RequirementType" class="form-select form-select-sm">
+                    <option value="Prerequisite">Prerequisite</option>
+                    <option value="Corequisite">Corequisite</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-maroon btn-sm w-100">Add Prerequisite</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Year &amp; Sem</th>
+                        <th>Subject Code</th>
+                        <th>Title</th>
+                        <th>Units (Lec/Lab)</th>
+                        <th>Prerequisites</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.SelectedCurriculumSubjects.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-muted text-center">No subjects assigned to this curriculum yet.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.SelectedCurriculumSubjects)
+                        {
+                            <tr>
+                                <td>Year @item.RecommendedYearLevel - @item.RecommendedSemester</td>
+                                <td>
+                                    <strong>@item.SubjectCode</strong>
+                                    @if (item.IsElective)
+                                    {
+                                        <span class="badge bg-info text-dark ms-1">Elective</span>
+                                    }
+                                </td>
+                                <td>@item.SubjectTitle</td>
+                                <td>@item.TotalUnits.ToString("0.0") (@item.LectureUnits.ToString("0.0") / @item.LabUnits.ToString("0.0"))</td>
+                                <td>@(string.IsNullOrWhiteSpace(item.PrerequisitesDisplay) ? "None" : item.PrerequisitesDisplay)</td>
+                                <td class="text-end">
+                                    <form method="post" asp-page-handler="RemoveCurriculumSubject" class="d-inline">
+                                        <input type="hidden" name="curriculumId" value="@Model.SelectedCurriculum.Id" />
+                                        <input type="hidden" name="curriculumSubjectId" value="@item.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<!-- 3. SUBJECT CATALOG -->
+<section class="surface-card mb-4">
+    <h2 class="section-title">3. Subject Catalog</h2>
+    <form method="post" asp-page-handler="AddSubject" class="row g-2 align-items-end mb-3">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Subject Code</label>
+            <input type="text" name="SubjectCode" class="form-control form-control-sm" placeholder="COMP 3013" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Subject Title</label>
+            <input type="text" name="SubjectTitle" class="form-control form-control-sm" placeholder="Information Assurance and Security" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Lecture Units</label>
+            <input type="number" step="0.5" min="0" name="LectureUnits" class="form-control form-control-sm" value="2.0" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Lab Units</label>
+            <input type="number" step="0.5" min="0" name="LabUnits" class="form-control form-control-sm" value="1.0" required />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-yellow btn-sm w-100">Add Subject</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table clean-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Title</th>
+                    <th>Lecture</th>
+                    <th>Lab</th>
+                    <th>Total Units</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Subjects)
+                {
+                    <tr>
+                        <td><strong>@s.SubjectCode</strong></td>
+                        <td>@s.SubjectTitle</td>
+                        <td>@s.LectureUnits.ToString("0.0")</td>
+                        <td>@s.LabUnits.ToString("0.0")</td>
+                        <td>@s.TotalUnits.ToString("0.0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- 4. DEPARTMENTS & ACADEMIC PROGRAMS -->
+<div class="row g-4">
+    <div class="col-lg-5">
+        <section class="surface-card h-100">
+            <h2 class="section-title">4. Departments</h2>
+            <form method="post" asp-page-handler="AddDepartment" class="row g-2 align-items-end mb-3">
+                <div class="col-4">
+                    <label class="form-label small fw-semibold">Code</label>
+                    <input type="text" name="DepartmentCode" class="form-control form-control-sm" placeholder="CCS" required />
+                </div>
+                <div class="col-5">
+                    <label class="form-label small fw-semibold">Department Name</label>
+                    <input type="text" name="DepartmentName" class="form-control form-control-sm" placeholder="College of Computer Studies" required />
+                </div>
+                <div class="col-3">
+                    <button type="submit" class="btn btn-yellow btn-sm w-100">Add</button>
+                </div>
+            </form>
+
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Department Name</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model.Departments)
+                    {
+                        <tr>
+                            <td><strong>@d.DepartmentCode</strong></td>
+                            <td>@d.DepartmentName</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <div class="col-lg-7">
+        <section class="surface-card h-100">
+            <h2 class="section-title">5. Academic Programs</h2>
+            <form method="post" asp-page-handler="AddProgram" class="row g-2 align-items-end mb-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Department</label>
+                    <select name="DepartmentId" class="form-select form-select-sm" required>
+                        <option value="">-- Dept --</option>
+                        @foreach (var d in Model.Departments)
+                        {
+                            <option value="@d.Id">@d.DepartmentCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Code</label>
+                    <input type="text" name="ProgramCode" class="form-control form-control-sm" placeholder="BSIT" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Program Name</label>
+                    <input type="text" name="ProgramName" class="form-control form-control-sm" placeholder="BS Information Technology" required />
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small fw-semibold">Yrs</label>
+                    <input type="number" name="DurationYears" class="form-control form-control-sm" value="4" min="1" max="10" required />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-yellow btn-sm w-100">Add</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table clean-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Program Name</th>
+                            <th>Dept</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Programs)
+                        {
+                            <tr>
+                                <td><strong>@p.ProgramCode</strong></td>
+                                <td>@p.ProgramName</td>
+                                <td>@p.DepartmentCode</td>
+                                <td>@p.DurationYears yrs</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>

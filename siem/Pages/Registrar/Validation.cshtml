@@ -1,0 +1,306 @@
+﻿@page
+@model siem.Pages.Registrar.ValidationModel
+@{
+    ViewData["Title"] = "Enrollment & Grade Validation";
+}
+
+<header class="page-head">
+    <div>
+        <h1 class="page-title">Enrollment &amp; Grade Validation</h1>
+        <p class="page-subtitle">Validate student enrollments, review and lock faculty-submitted grades, and monitor student GWA records.</p>
+    </div>
+</header>
+
+<partial name="_RegistrarNav" />
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert @(Model.IsError ? "alert-danger" : "alert-success") mb-4" role="alert">
+        @Model.StatusMessage
+    </div>
+}
+
+<!-- TERM FILTER -->
+<section class="surface-card mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-auto">
+            <label class="fw-semibold small mb-0">Filter by Academic Term:</label>
+        </div>
+        <div class="col-auto">
+            <select name="termId" class="form-select form-select-sm" data-auto-submit>
+                @foreach (var t in Model.Terms)
+                {
+                    <option value="@t.Id" selected="@(Model.SelectedTermId == t.Id)">
+                        @t.SchoolYear - @t.Semester (@t.Status) @(t.IsCurrent ? "[CURRENT]" : "")
+                    </option>
+                }
+            </select>
+        </div>
+    </form>
+</section>
+
+<!-- 1. STUDENT ENROLLMENT VALIDATION -->
+<section class="surface-card mb-4">
+    <h2 class="section-title">1. Student Enrollment Validation</h2>
+    <div class="table-responsive">
+        <table class="table clean-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Student</th>
+                    <th>Program / Yr</th>
+                    <th>Enrolled Subjects</th>
+                    <th>Units</th>
+                    <th>Status</th>
+                    <th class="text-end">Validation Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Enrollments.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-muted text-center">No enrollment records found for this term.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var e in Model.Enrollments)
+                    {
+                        <tr>
+                            <td>
+                                <code>@e.EnrollmentReference</code>
+                                <div class="small text-muted">@(e.SubmittedAt?.ToString("MMM dd, yyyy") ?? "Draft")</div>
+                            </td>
+                            <td>
+                                <strong>@e.StudentName</strong>
+                                <div class="small text-muted">@e.StudentNumber</div>
+                            </td>
+                            <td>@e.ProgramCode (Yr @e.YearLevel)</td>
+                            <td class="small">@(string.IsNullOrWhiteSpace(e.SubjectsSummary) ? "No subjects" : e.SubjectsSummary)</td>
+                            <td>@e.TotalUnits.ToString("0.0") / @e.MaxUnits.ToString("0.0")</td>
+                            <td>
+                                <span class="badge @(e.Status == "Enrolled" ? "bg-success" : e.Status == "Pending Validation" ? "bg-warning text-dark" : e.Status == "Cancelled" || e.Status == "Dropped" ? "bg-danger" : "bg-secondary")">
+                                    @e.Status
+                                </span>
+                                @if (!string.IsNullOrWhiteSpace(e.Remarks))
+                                {
+                                    <div class="small text-muted">@e.Remarks</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (e.Status == "Pending Validation" || e.Status == "Draft")
+                                {
+                                    <form method="post" asp-page-handler="ValidateEnrollment" class="d-flex flex-column gap-1 align-items-end">
+                                        <input type="hidden" name="termId" value="@Model.SelectedTermId" />
+                                        <input type="hidden" name="enrollmentId" value="@e.Id" />
+                                        <input type="text" name="remarks" class="form-control form-control-sm remarks-input" placeholder="Optional remarks" />
+                                        <div class="d-flex gap-1">
+                                            <button type="submit" name="decision" value="Enrolled" class="btn btn-yellow btn-sm">Approve</button>
+                                            <button type="submit" name="decision" value="Cancelled" class="btn btn-outline-danger btn-sm">Reject</button>
+                                        </div>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">
+                                        @(e.ValidatedAt.HasValue ? $"Processed {e.ValidatedAt.Value:MMM dd, yyyy}" : "Completed")
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- 2. GRADE VALIDATION & LOCKING -->
+<section class="surface-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="section-title mb-0">2. Faculty Grade Validation &amp; Locking</h2>
+            <small class="text-muted">Review grades submitted by faculty and transition status from Submitted &rarr; Validated &rarr; Locked.</small>
+        </div>
+        @if (Model.SelectedTermId.HasValue)
+        {
+            <div class="d-flex gap-2">
+                <form method="post" asp-page-handler="BulkGradeAction" class="d-inline">
+                    <input type="hidden" name="termId" value="@Model.SelectedTermId" />
+                    <input type="hidden" name="targetStatus" value="Validated" />
+                    <button type="submit" class="btn btn-outline-maroon btn-sm">Validate All Submitted</button>
+                </form>
+                <form method="post" asp-page-handler="BulkGradeAction" class="d-inline">
+                    <input type="hidden" name="termId" value="@Model.SelectedTermId" />
+                    <input type="hidden" name="targetStatus" value="Locked" />
+                    <button type="submit" class="btn btn-yellow btn-sm">Lock All Validated</button>
+                </form>
+            </div>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table clean-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Subject &amp; Section</th>
+                    <th>Midterm / Final</th>
+                    <th>Grade</th>
+                    <th>Remarks</th>
+                    <th>Validation Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Grades.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-muted text-center">No encoded grades found for this term yet.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var g in Model.Grades)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@g.StudentName</strong>
+                                <div class="small text-muted">@g.StudentNumber</div>
+                            </td>
+                            <td>
+                                <strong>@g.SubjectCode</strong> (@g.SectionCode)
+                                <div class="small text-muted">Faculty: @g.FacultyName</div>
+                            </td>
+                            <td class="small">
+                                Mid: @(g.MidtermPercentage?.ToString("0.00") ?? "—") |
+                                Fin: @(g.FinalTermPercentage?.ToString("0.00") ?? "—")
+                                @if (g.ComputedPercentage.HasValue)
+                                {
+                                    <div>Avg: <strong>@g.ComputedPercentage.Value.ToString("0.00")%</strong></div>
+                                }
+                            </td>
+                            <td>
+                                <strong>@(string.IsNullOrWhiteSpace(g.FinalGradeCode) ? "—" : g.FinalGradeCode)</strong>
+                                @if (g.GradePoint.HasValue)
+                                {
+                                    <span class="small text-muted">(@g.GradePoint.Value.ToString("0.00"))</span>
+                                }
+                            </td>
+                            <td>@g.Remarks</td>
+                            <td>
+                                <span class="badge @(g.ValidationStatus == "Locked" ? "bg-dark" : g.ValidationStatus == "Validated" ? "bg-success" : g.ValidationStatus == "Submitted" ? "bg-warning text-dark" : "bg-secondary")">
+                                    @g.ValidationStatus
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                @if (g.ValidationStatus == "Submitted")
+                                {
+                                    <form method="post" asp-page-handler="UpdateGradeStatus" class="d-inline-flex gap-1">
+                                        <input type="hidden" name="termId" value="@Model.SelectedTermId" />
+                                        <input type="hidden" name="gradeId" value="@g.GradeId" />
+                                        <button type="submit" name="newStatus" value="Validated" class="btn btn-outline-maroon btn-sm">Validate</button>
+                                        <button type="submit" name="newStatus" value="Locked" class="btn btn-yellow btn-sm">Validate &amp; Lock</button>
+                                        <button type="submit" name="newStatus" value="Draft" class="btn btn-outline-secondary btn-sm" title="Return to Faculty">Return</button>
+                                    </form>
+                                }
+                                else if (g.ValidationStatus == "Validated")
+                                {
+                                    <form method="post" asp-page-handler="UpdateGradeStatus" class="d-inline">
+                                        <input type="hidden" name="termId" value="@Model.SelectedTermId" />
+                                        <input type="hidden" name="gradeId" value="@g.GradeId" />
+                                        <button type="submit" name="newStatus" value="Locked" class="btn btn-yellow btn-sm">Lock Grade</button>
+                                    </form>
+                                }
+                                else if (g.ValidationStatus == "Locked")
+                                {
+                                    <span class="small text-muted">Official / Locked</span>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">Awaiting Faculty Submission</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- 3. CUMULATIVE GWA RECORDS & RECENT AUDIT LOGS -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <section class="surface-card h-100">
+            <h2 class="section-title">3. Student Cumulative GWA Summary (Validated/Locked)</h2>
+            <div class="table-responsive">
+                <table class="table clean-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Student No.</th>
+                            <th>Name</th>
+                            <th>Program</th>
+                            <th>Standing</th>
+                            <th>Earned Units</th>
+                            <th>Cumulative GWA</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.StudentGwas)
+                        {
+                            <tr>
+                                <td><code>@s.StudentNumber</code></td>
+                                <td>@s.StudentName</td>
+                                <td>@s.ProgramCode</td>
+                                <td>@s.AcademicStanding</td>
+                                <td>@s.TotalUnitsEarned.ToString("0.0")</td>
+                                <td><strong>@(s.CumulativeGwa?.ToString("0.0000") ?? "N/A")</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="surface-card h-100">
+            <h2 class="section-title">4. Recent Grade Audit Logs</h2>
+            @if (Model.RecentAuditLogs.Count == 0)
+            {
+                <p class="text-muted small mb-0">No grade audit trail entries recorded yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table clean-table align-middle mb-0 small">
+                        <thead>
+                            <tr>
+                                <th>Student / Subject</th>
+                                <th>Grade</th>
+                                <th>Reason &amp; By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var log in Model.RecentAuditLogs)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@log.StudentNumber</strong>
+                                        <div class="text-muted">@log.SubjectCode</div>
+                                    </td>
+                                    <td>@(log.OldGradeCode ?? "—") &rarr; <strong>@(log.NewGradeCode ?? "—")</strong></td>
+                                    <td>
+                                        <div>@log.ChangeReason</div>
+                                        <div class="text-muted">@log.ChangedByName (@log.ChangedAt.ToString("MMM dd HH:mm"))</div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+</div>
