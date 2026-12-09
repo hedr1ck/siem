@@ -7,7 +7,7 @@ using siem.Data;
 
 namespace siem.Pages.Registrar;
 
-[Authorize(Policy = "RegistrarOrAdmin")]
+[Authorize(Policy = "RegistrarOnly")]
 public class OfferingsModel : PageModel
 {
     private readonly DatabaseHelper _db;

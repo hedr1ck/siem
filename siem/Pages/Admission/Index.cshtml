@@ -1,54 +1,252 @@
 @page
 @model siem.Pages.Admission.IndexModel
 @{
-    ViewData["Title"] = "Admission Portal";
+    ViewData["Title"] = "Admission & Profiling";
+    bool showRegisterForm = !ViewData.ModelState.IsValid || !string.IsNullOrEmpty(Model.ErrorMessage);
+    string[] classifications = new[] { "Freshman", "Transferee", "Continuing", "Graduating", "Graduated" };
+    var programCodes = Model.Curricula.Select(c => c.ProgramCode).Distinct().OrderBy(p => p).ToList();
 }
 
 <header class="page-head">
     <div>
         <h1 class="page-title">Student Registration &amp; Profiling</h1>
-        <p class="page-subtitle">Admission Officer workspace (To be completed)</p>
+        <p class="page-subtitle">Register incoming students, manage classifications, and verify admission credentials</p>
     </div>
 </header>
 
-<section class="surface-card mb-4">
-    <h2 class="section-title">Mga Dapat Makita &amp; Gawin sa Module na Ito</h2>
-    <ul class="mb-0">
-        <li><strong>Student Registration Form:</strong> Mag-register ng bagong student (personal info, contact, address, guardian, previous school), mag-generate ng unique <code>student_number</code>, at i-assign ang <code>academic_program_id</code> at active <code>curriculum_id</code>.</li>
-        <li><strong>Student Classification:</strong> I-manage ang classification (<code>Freshman</code>, <code>Transferee</code>, <code>Continuing</code>, <code>Graduating</code>, <code>Graduated</code>) at year level.</li>
-        <li><strong>Admission Document Upload &amp; Verification:</strong> Mag-upload at mag-verify (<code>Pending</code> / <code>Verified</code> / <code>Rejected</code>) ng Birth Certificate, Valid ID, Form 138, Good Moral, o Transcript of Records.</li>
-        <li><strong>Student Login Account:</strong> Gamitin ang <code>AuthService.CreateUserAccountInTransactionAsync</code> para automatic na may hashed password at <code>STUDENT</code> role ang bagong student.</li>
-    </ul>
-</section>
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger mb-3" role="alert">@Model.ErrorMessage</div>
+}
 
-<section class="surface-card">
-    <h2 class="section-title">Database Tables na Tatawagin (<code>siem_db</code>)</h2>
-    <div class="table-responsive">
-        <table class="table clean-table align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Table Name</th>
-                    <th>Saan Gagamitin</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>users</code>, <code>user_roles</code>, <code>roles</code></td>
-                    <td>Para sa login credentials ng student (via <code>AuthService.CreateUserAccountInTransactionAsync</code>).</td>
-                </tr>
-                <tr>
-                    <td><code>students</code></td>
-                    <td>Main profile ng student (<code>student_number</code>, <code>academic_program_id</code>, <code>curriculum_id</code>, <code>classification</code>, <code>academic_standing</code>).</td>
-                </tr>
-                <tr>
-                    <td><code>student_documents</code></td>
-                    <td>Storage metadata at verification status ng uploaded admission files.</td>
-                </tr>
-                <tr>
-                    <td><code>academic_programs</code>, <code>curricula</code></td>
-                    <td>Pang-populate ng dropdown kapag nag-a-assign ng course at latest active curriculum sa bagong student.</td>
-                </tr>
-            </tbody>
-        </table>
+<section class="stats-grid mb-4">
+    <div class="stat-card">
+        <span class="stat-label">Total Students</span>
+        <strong class="stat-value">@Model.Stats.TotalStudents</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Freshmen &amp; Transferees</span>
+        <strong class="stat-value">@Model.Stats.FreshmenAndTransferees</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Pending Documents</span>
+        <strong class="stat-value">@Model.Stats.PendingDocuments</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Verified Documents</span>
+        <strong class="stat-value">@Model.Stats.VerifiedDocuments</strong>
     </div>
 </section>
+
+<details class="create-toggle mb-4" @(showRegisterForm ? "open" : "")>
+    <summary class="btn btn-yellow mb-3">Register New Student</summary>
+    <section class="surface-card">
+        <h2 class="section-title">New Student Registration</h2>
+        <form method="post" asp-page-handler="Register" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger form-alert mb-3" role="alert"></div>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.StudentNumber" class="form-label"></label>
+                    <input asp-for="NewStudent.StudentNumber" class="form-control" />
+                    <span asp-validation-for="NewStudent.StudentNumber" class="field-error"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.FirstName" class="form-label"></label>
+                    <input asp-for="NewStudent.FirstName" class="form-control" />
+                    <span asp-validation-for="NewStudent.FirstName" class="field-error"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.MiddleName" class="form-label"></label>
+                    <input asp-for="NewStudent.MiddleName" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.LastName" class="form-label"></label>
+                    <input asp-for="NewStudent.LastName" class="form-control" />
+                    <span asp-validation-for="NewStudent.LastName" class="field-error"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="NewStudent.Email" class="form-label"></label>
+                    <input asp-for="NewStudent.Email" class="form-control" />
+                    <span asp-validation-for="NewStudent.Email" class="field-error"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewStudent.ContactNumber" class="form-label"></label>
+                    <input asp-for="NewStudent.ContactNumber" class="form-control" placeholder="09XXXXXXXXX" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewStudent.TempPassword" class="form-label"></label>
+                    <input asp-for="NewStudent.TempPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="NewStudent.TempPassword" class="field-error"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="NewStudent.CurriculumId" class="form-label"></label>
+                    <select asp-for="NewStudent.CurriculumId" class="form-select">
+                        <option value="">-- Select Program &amp; Curriculum --</option>
+                        @foreach (var opt in Model.Curricula)
+                        {
+                            <option value="@opt.CurriculumId">@opt.ProgramCode &mdash; @opt.CurriculumCode (@opt.ProgramName)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="NewStudent.CurriculumId" class="field-error"></span>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="NewStudent.YearLevel" class="form-label"></label>
+                    <select asp-for="NewStudent.YearLevel" class="form-select">
+                        @for (byte yr = 1; yr <= 4; yr++)
+                        {
+                            <option value="@yr">Year @yr</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="NewStudent.Classification" class="form-label"></label>
+                    <select asp-for="NewStudent.Classification" class="form-select">
+                        @foreach (var cls in classifications)
+                        {
+                            <option value="@cls">@cls</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="NewStudent.AcademicStanding" class="form-label"></label>
+                    <select asp-for="NewStudent.AcademicStanding" class="form-select">
+                        <option value="Regular">Regular</option>
+                        <option value="Irregular">Irregular</option>
+                        <option value="Probation">Probation</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.DateOfBirth" class="form-label"></label>
+                    <input asp-for="NewStudent.DateOfBirth" class="form-control" type="date" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.Sex" class="form-label"></label>
+                    <select asp-for="NewStudent.Sex" class="form-select">
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Prefer not to say">Prefer not to say</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.CivilStatus" class="form-label"></label>
+                    <select asp-for="NewStudent.CivilStatus" class="form-select">
+                        <option value="Single">Single</option>
+                        <option value="Married">Married</option>
+                        <option value="Widowed">Widowed</option>
+                        <option value="Separated">Separated</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.Nationality" class="form-label"></label>
+                    <input asp-for="NewStudent.Nationality" class="form-control" />
+                </div>
+
+                <div class="col-md-12">
+                    <label asp-for="NewStudent.HomeAddress" class="form-label"></label>
+                    <input asp-for="NewStudent.HomeAddress" class="form-control" />
+                    <span asp-validation-for="NewStudent.HomeAddress" class="field-error"></span>
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.GuardianName" class="form-label"></label>
+                    <input asp-for="NewStudent.GuardianName" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NewStudent.GuardianContact" class="form-label"></label>
+                    <input asp-for="NewStudent.GuardianContact" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewStudent.PreviousSchool" class="form-label"></label>
+                    <input asp-for="NewStudent.PreviousSchool" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="NewStudent.PreviousSchoolYear" class="form-label"></label>
+                    <input asp-for="NewStudent.PreviousSchoolYear" class="form-control" placeholder="2025-2026" />
+                </div>
+
+                <div class="col-12">
+                    <button type="submit" class="btn btn-yellow">Register Student</button>
+                </div>
+            </div>
+        </form>
+    </section>
+</details>
+
+<section class="surface-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="section-title mb-0">Student Directory</h2>
+        <form method="get" class="d-flex flex-wrap gap-2">
+            <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm filter-input" placeholder="Student no., name, email" />
+            <select name="ProgramFilter" class="form-select form-select-sm filter-select">
+                <option value="">All Programs</option>
+                @foreach (var code in programCodes)
+                {
+                    <option value="@code" selected="@(Model.ProgramFilter == code)">@code</option>
+                }
+            </select>
+            <select name="ClassificationFilter" class="form-select form-select-sm filter-select">
+                <option value="">All Classifications</option>
+                @foreach (var cls in classifications)
+                {
+                    <option value="@cls" selected="@(Model.ClassificationFilter == cls)">@cls</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-yellow btn-sm">Filter</button>
+        </form>
+    </div>
+
+    @if (Model.Students.Count == 0)
+    {
+        <p class="empty-text">No student records match the current filters.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table clean-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student No.</th>
+                        <th>Name</th>
+                        <th>Program &amp; Curriculum</th>
+                        <th>Year</th>
+                        <th>Classification</th>
+                        <th>Standing</th>
+                        <th>Documents</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var stu in Model.Students)
+                    {
+                        <tr>
+                            <td class="text-nowrap fw-semibold">@stu.StudentNumber</td>
+                            <td>
+                                <div>@stu.FullName</div>
+                                <div class="small text-muted">@stu.Email</div>
+                            </td>
+                            <td class="text-nowrap">@stu.ProgramCode (@stu.CurriculumCode)</td>
+                            <td>@stu.YearLevel</td>
+                            <td>@stu.Classification</td>
+                            <td>@stu.AcademicStanding</td>
+                            <td class="text-nowrap">@stu.VerifiedDocuments / @stu.TotalDocuments verified</td>
+                            <td class="text-nowrap">
+                                <a asp-page="/Admission/StudentDetails" asp-route-id="@stu.StudentId" class="btn btn-yellow btn-sm">Manage</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

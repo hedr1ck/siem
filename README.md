@@ -4,30 +4,24 @@ ASP.NET Core Razor Pages (`.NET 10`) web app na naka-connect sa MySQL/MariaDB (`
 
 ---
 
-## 1. Paano Kunin ang Project Gamit ang Git (Unang Gagawin ng Groupmates)
+## 1. Paano Kunin ang Project sa Visual Studio (Unang Gagawin ng Groupmates)
 
-### First Time Setup (Clone + Gumawa ng Sariling Branch)
-Buksan ang **Terminal / PowerShell** sa folder kung saan mo gusto i-save ang project (hal. `C:\Users\<Name>\source\repos`), tapos i-run ito:
-```powershell
-git clone https://github.com/hedr1ck/siem.git
-cd siem
-git checkout -b feature/<pangalan-o-role-mo>
-```
-*(Example: `git checkout -b feature/admission`, `feature/registrar`, o `feature/faculty` para hindi mag-conflict sa `main`.)*
-
-### Paano Mag-update at Mag-upload ng Ginawa Mo
-1. **Bago mag-code (kunin ang latest changes galing `main`):**
-   ```powershell
-   git pull origin main
+### A. Kunin ang Project (Clone) — Walang Terminal Needed
+1. Buksan ang **Visual Studio**.
+2. Sa start screen, i-click ang **Clone a repository** *(o sa top menu: **Git → Clone Repository...**)*.
+3. Sa **Repository location**, i-paste ito:
+   ```text
+   https://github.com/hedr1ck/siem.git
    ```
-2. **Kapag tapos ka na mag-code (i-save at i-push sa GitHub):**
-   ```powershell
-   git add .
-   git commit -m "Describe kung ano ang ginawa mo"
-   git push -u origin HEAD
-   ```
+4. I-click ang **Clone** *(automatic nang magbubukas ang solution)*.
 
-*(Tapos puwede na i-bukas sa Visual Studio ang `siem.slnx` o `siem/siem.csproj` at gawin ang Step 2 sa ibaba.)*
+### B. Gumawa ng Sariling Branch, Pull, at Push sa Visual Studio
+1. Buksan ang **View → Git Changes** (`Ctrl+0, Ctrl+G`).
+2. **Gumawa ng branch (once lang):** I-click ang **`main`** dropdown → **New Branch...** → i-type ang role mo (hal. `feature/admission`, `feature/registrar`, `feature/faculty`) → **Create**.
+3. **Bago mag-code (kunin ang latest updates):** I-click ang **Pull** (down arrow icon).
+4. **Kapag tapos mag-code (i-upload sa GitHub):** Mag-type ng short message → i-click ang **Commit All** → i-click ang **Push** (up arrow icon).
+
+*(Optional kung mas sanay sa Windows PowerShell: `git clone https://github.com/hedr1ck/siem.git`, `cd siem`, `git checkout -b feature/<role>`, tapos `git pull origin main` / `git add .` / `git commit -m "..."` / `git push -u origin HEAD`.)*
 
 ---
 
@@ -37,12 +31,14 @@ git checkout -b feature/<pangalan-o-role-mo>
 2. Buksan ang `http://localhost/phpmyadmin` at i-import nang sunod:
    - `database/siem_schema.sql` (gagawa ng `siem_db`, 23 tables, at 3 views)
    - `database/siem_seed.sql` (maglalagay ng roles, Philippine grading policy, sample curricula, offerings, at accounts)
-3. I-set ang local User Secrets sa terminal (para walang hardcoded password sa `appsettings.json`):
-   ```powershell
-   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=siem_db;User ID=root;Password=;SslMode=None;AllowPublicKeyRetrieval=True;" --project siem/siem.csproj
-   dotnet user-secrets set "Seed:DefaultPassword" "<your-local-dev-password>" --project siem/siem.csproj
+3. Sa **Visual Studio Solution Explorer**, i-right-click ang **`siem`** project → i-click ang **Manage User Secrets**, i-paste ito sa `secrets.json`, at i-save (`Ctrl+S`):
+   ```json
+   {
+     "ConnectionStrings:DefaultConnection": "Server=localhost;Port=3306;Database=siem_db;User ID=root;Password=;SslMode=None;AllowPublicKeyRetrieval=True;",
+     "Seed:DefaultPassword": "<your-local-dev-password>"
+   }
    ```
-4. I-run ang project (`F5` sa Visual Studio o `dotnet run --project siem/siem.csproj --launch-profile http`).
+4. Pindutin ang **`F5`** sa Visual Studio para i-run ang project.
 
 ---
 
@@ -54,8 +50,8 @@ git checkout -b feature/<pangalan-o-role-mo>
 |---|---|---|
 | `sysadmin` | `admin@siem.edu.ph` | System Administrator *(Completed)* |
 | `chair_ccs` | `chair.ccs@siem.edu.ph` | Department Chairperson *(Completed)* + Faculty |
-| `registrar1` | `registrar@siem.edu.ph` | Registrar *(Starter Page Ready)* |
-| `admission1` | `admission@siem.edu.ph` | Admission Officer *(Starter Page Ready)* |
+| `registrar1` | `registrar@siem.edu.ph` | Registrar *(Completed)* |
+| `admission1` | `admission@siem.edu.ph` | Admission Officer *(Completed)* |
 | `prof_garcia` | `garcia@siem.edu.ph` | Faculty *(Starter Page Ready)* |
 | `2025-00001` | `juan.delacruz@siem.edu.ph` | Student — 2nd Yr, `BSIT-2024` *(Completed)* |
 | `2026-00001` | `maria.clara@siem.edu.ph` | Student — 1st Yr, `BSIT-2026` *(Completed)* |
@@ -72,35 +68,20 @@ git checkout -b feature/<pangalan-o-role-mo>
   - `siem/Pages/Admin/` — System Administrator *(Completed)*
   - `siem/Pages/Chair/` — Department Chairperson *(Completed)*
   - `siem/Pages/Student/` — Student Portal: Enrollment, Grades &amp; Curriculum *(Completed)*
+  - `siem/Pages/Registrar/` — Registrar: Programs, Curricula, Offerings &amp; Validation *(Completed, `RegistrarOnly`)*
+  - `siem/Pages/Admission/` — Admission Officer: Student Registration, Profiling &amp; Documents *(Completed)*
 - **Mga Folder ng Groupmates**
-  - `siem/Pages/Admission/` — `AdmissionAccess` policy
-  - `siem/Pages/Registrar/` — `RegistrarOrAdmin` policy
   - `siem/Pages/Faculty/` — `FacultyAccess` policy
 
 ---
 
 ## 5. Gabay Per Module: Ano ang Gagawin & Anong Database Tables ang Tatawagin
 
-### A. Admission (`siem/Pages/Admission/`)
-- **Mga Dapat Gawin:**
-  - Student registration form (personal, contact, guardian, previous school), unique `student_number` generator, at pag-assign ng `academic_program_id` at active `curriculum_id`.
-  - Update ng classification (`Freshman`, `Transferee`, `Continuing`, `Graduating`, `Graduated`).
-  - Upload at verification (`Pending` / `Verified` / `Rejected`) ng admission files (Birth Cert, ID, Form 138, Good Moral, TOR).
-- **Database Tables na Tatawagin:**
-  - `users`, `user_roles`, `roles` *(gamitin ang `AuthService.CreateUserAccountInTransactionAsync` para may login agad ang student)*
-  - `students`
-  - `student_documents`
-  - `academic_programs`, `curricula`
+### A. Admission (`siem/Pages/Admission/` — Completed)
+- **Built Features:** Student Registration (`YYYY-NNNNN` auto-generated student number + `STUDENT` login account), Profiling &amp; Classification (`Freshman`, `Transferee`, `Continuing`, `Graduating`, `Graduated`), at Secure Document Upload + Verification (`Birth Certificate`, `Valid ID`, `Form 138`, `TOR`, etc.).
 
-### B. Registrar (`siem/Pages/Registrar/`)
-- **Mga Dapat Gawin:**
-  - Manage `departments`, `academic_programs`, `subjects`, versioned `curricula` (para preserved ang lumang curriculum ng continuing students), at prerequisites.
-  - Manage `sections`, `rooms`, `subject_offerings`, at `offering_schedules` (i-check ang room/instructor/section time overlap bago mag-save).
-  - I-validate ang student `enrollments` at i-validate/i-lock ang grades na na-submit ng Faculty (`Submitted` -> `Validated` / `Locked`).
-- **Database Tables & Views na Tatawagin:**
-  - `departments`, `academic_programs`, `curricula`, `subjects`, `curriculum_subjects`, `subject_prerequisites`
-  - `academic_terms`, `sections`, `rooms`, `subject_offerings`, `offering_schedules`, `vw_offering_availability`
-  - `enrollments`, `enrollment_items`, `grades`, `grade_audit_logs`, `grading_policies`, `vw_student_term_gwa`, `vw_student_cumulative_gwa`
+### B. Registrar (`siem/Pages/Registrar/` — Completed)
+- **Built Features:** Programs, Subjects &amp; Versioned Curricula (`/Registrar/Curricula`), Sections, Rooms, Offerings &amp; Conflict Checking (`/Registrar/Offerings`), at Enrollment &amp; Grade Validation (`/Registrar/Validation`).
 
 ### C. Faculty (`siem/Pages/Faculty/`)
 - **Mga Dapat Gawin:**

@@ -7,7 +7,7 @@ using siem.Data;
 
 namespace siem.Pages.Registrar;
 
-[Authorize(Policy = "RegistrarOrAdmin")]
+[Authorize(Policy = "RegistrarOnly")]
 public class ValidationModel : PageModel
 {
     private readonly DatabaseHelper _db;
@@ -55,6 +55,29 @@ public class ValidationModel : PageModel
 
         try
         {
+            string? currentStatus = null;
+            const string lockSql = "SELECT status FROM enrollments WHERE id = @id FOR UPDATE;";
+            await using (var lockCmd = new MySqlCommand(lockSql, conn, tx))
+            {
+                lockCmd.Parameters.AddWithValue("@id", enrollmentId);
+                var result = await lockCmd.ExecuteScalarAsync();
+                currentStatus = result == null || result == DBNull.Value ? null : result.ToString();
+            }
+
+            if (currentStatus == null)
+            {
+                await tx.RollbackAsync();
+                SetFlash("Enrollment record not found.", true);
+                return RedirectToPage(new { termId });
+            }
+
+            if (currentStatus != "Pending Validation" && currentStatus != "Draft")
+            {
+                await tx.RollbackAsync();
+                SetFlash($"Enrollment is already '{currentStatus}' and cannot be re-processed.", true);
+                return RedirectToPage(new { termId });
+            }
+
             const string updateSql = @"
                 UPDATE enrollments
                 SET status = @status,

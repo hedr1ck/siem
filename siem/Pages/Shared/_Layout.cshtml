@@ -46,17 +46,17 @@ else
                     <a asp-page="/Chair/Offerings" class="sidebar-link @(currentPage == "/Chair/Offerings" ? "active" : "")">Department Offerings</a>
                 }
 
-                @if (User.IsInRole(siem.Models.RoleCodes.Admission) || User.IsInRole(siem.Models.RoleCodes.Registrar) || User.IsInRole(siem.Models.RoleCodes.SysAdmin))
+                @if (User.IsInRole(siem.Models.RoleCodes.Admission))
                 {
                     <a asp-page="/Admission/Index" class="sidebar-link @(currentPage.StartsWith("/Admission") ? "active" : "")">Admissions</a>
                 }
 
-                @if (User.IsInRole(siem.Models.RoleCodes.Registrar) || User.IsInRole(siem.Models.RoleCodes.SysAdmin))
+                @if (User.IsInRole(siem.Models.RoleCodes.Registrar))
                 {
                     <a asp-page="/Registrar/Index" class="sidebar-link @(currentPage.StartsWith("/Registrar") ? "active" : "")">Registrar</a>
                 }
 
-                @if (User.IsInRole(siem.Models.RoleCodes.Faculty) || User.IsInRole(siem.Models.RoleCodes.DeptChair))
+                @if (User.IsInRole(siem.Models.RoleCodes.Faculty))
                 {
                     <a asp-page="/Faculty/Index" class="sidebar-link @(currentPage.StartsWith("/Faculty") ? "active" : "")">Faculty Grading</a>
                 }

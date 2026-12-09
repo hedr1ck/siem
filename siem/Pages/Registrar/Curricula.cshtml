@@ -75,7 +75,7 @@
                         <td><strong>@c.CurriculumCode</strong></td>
                         <td>@c.ProgramCode</td>
                         <td>@c.EffectiveAcademicYear</td>
-                        <td>v@c.VersionNumber</td>
+                        <td>v@(c.VersionNumber)</td>
                         <td>@c.TotalRequiredUnits.ToString("0.0")</td>
                         <td>
                             <span class="badge @(c.IsActive ? "bg-success" : "bg-secondary")">
@@ -107,7 +107,7 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h2 class="section-title mb-0">
-                    2. Subjects &amp; Prerequisites — @Model.SelectedCurriculum.CurriculumCode (v@Model.SelectedCurriculum.VersionNumber)
+                    2. Subjects &amp; Prerequisites — @Model.SelectedCurriculum.CurriculumCode (v@(Model.SelectedCurriculum.VersionNumber))
                 </h2>
                 <small class="text-muted">Changes here apply only to this curriculum version without affecting older versions.</small>
             </div>

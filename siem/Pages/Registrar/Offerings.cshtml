@@ -26,7 +26,7 @@
         <h2 class="section-title mb-0">1. Academic Term</h2>
         <form method="get" class="d-flex align-items-center gap-2">
             <label class="small fw-semibold mb-0">Viewing Term:</label>
-            <select name="termId" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+            <select name="termId" class="form-select form-select-sm filter-select" data-auto-submit>
                 @foreach (var t in Model.Terms)
                 {
                     <option value="@t.Id" selected="@(Model.SelectedTermId == t.Id)">
@@ -93,7 +93,7 @@
                 }
                 <form method="post" asp-page-handler="UpdateTermStatus" class="d-inline d-flex gap-1">
                     <input type="hidden" name="termId" value="@Model.SelectedTerm.Id" />
-                    <select name="status" class="form-select form-select-sm" style="width: auto;">
+                    <select name="status" class="form-select form-select-sm filter-select">
                         @foreach (var st in new[] { "Upcoming", "Open for Enrollment", "Ongoing", "Completed", "Closed" })
                         {
                             <option value="@st" selected="@(Model.SelectedTerm.Status == st)">@st</option>
@@ -265,7 +265,7 @@
                                     <form method="post" asp-page-handler="UpdateOfferingStatus" class="d-inline d-flex justify-content-end gap-1">
                                         <input type="hidden" name="termId" value="@Model.SelectedTerm.Id" />
                                         <input type="hidden" name="offeringId" value="@o.Id" />
-                                        <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                        <select name="status" class="form-select form-select-sm filter-select">
                                             @foreach (var st in new[] { "Open", "Full", "Closed", "Cancelled" })
                                             {
                                                 <option value="@st" selected="@(o.Status == st)">@st</option>

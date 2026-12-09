@@ -25,4 +25,11 @@
     if (sidebar && closeBtn) {
         closeBtn.addEventListener("click", () => sidebar.classList.remove("is-open"));
     }
+
+    // Auto-submit forms when select inputs marked with data-auto-submit change
+    document.querySelectorAll("[data-auto-submit]").forEach((el) => {
+        el.addEventListener("change", () => {
+            if (el.form) el.form.submit();
+        });
+    });
 })();

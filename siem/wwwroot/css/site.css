@@ -94,6 +94,10 @@ body {
   width: auto;
 }
 
+.remarks-input {
+  max-width: 190px;
+}
+
 .form-control:focus,
 .form-select:focus {
   border-color: var(--maroon);
@@ -185,6 +189,9 @@ body {
   display: flex;
   flex-direction: column;
   padding: 1.25rem;
+  position: sticky;
+  top: 0;
+  height: 100vh;
 }
 
 .sidebar-top {
@@ -213,6 +220,7 @@ body {
 
 .sidebar-nav {
   flex: 1;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -396,6 +404,7 @@ body {
     top: 0;
     left: 0;
     bottom: 0;
+    height: auto;
     z-index: 1050;
     transform: translateX(-100%);
     transition: transform 0.2s ease;

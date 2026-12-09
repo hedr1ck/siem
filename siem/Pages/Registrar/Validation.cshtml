@@ -27,7 +27,7 @@
             <label class="fw-semibold small mb-0">Filter by Academic Term:</label>
         </div>
         <div class="col-auto">
-            <select name="termId" class="form-select form-select-sm" onchange="this.form.submit()">
+            <select name="termId" class="form-select form-select-sm" data-auto-submit>
                 @foreach (var t in Model.Terms)
                 {
                     <option value="@t.Id" selected="@(Model.SelectedTermId == t.Id)">
@@ -93,7 +93,7 @@
                                     <form method="post" asp-page-handler="ValidateEnrollment" class="d-flex flex-column gap-1 align-items-end">
                                         <input type="hidden" name="termId" value="@Model.SelectedTermId" />
                                         <input type="hidden" name="enrollmentId" value="@e.Id" />
-                                        <input type="text" name="remarks" class="form-control form-control-sm" style="max-width: 190px;" placeholder="Optional remarks" />
+                                        <input type="text" name="remarks" class="form-control form-control-sm remarks-input" placeholder="Optional remarks" />
                                         <div class="d-flex gap-1">
                                             <button type="submit" name="decision" value="Enrolled" class="btn btn-yellow btn-sm">Approve</button>
                                             <button type="submit" name="decision" value="Cancelled" class="btn btn-outline-danger btn-sm">Reject</button>

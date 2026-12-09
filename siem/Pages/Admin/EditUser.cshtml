@@ -24,6 +24,7 @@
 <section class="surface-card mb-4">
     <h2 class="section-title">Account Profile &amp; Roles</h2>
     <form method="post" asp-page-handler="Save" novalidate>
+        <div asp-validation-summary="All" class="alert alert-danger form-alert mb-3" role="alert"></div>
         <input type="hidden" asp-for="Input.Id" />
         <input type="hidden" asp-for="Input.Username" />
 
@@ -84,8 +85,7 @@
 
 <section class="surface-card form-card">
     <h2 class="section-title">Reset Password</h2>
-    <form method="post" asp-page-handler="ResetPassword">
-        <input type="hidden" asp-for="Input.Id" />
+    <form method="post" asp-page-handler="ResetPassword" asp-route-id="@Model.Input.Id">
         <div class="mb-3">
             <label for="reset-temp-pwd" class="form-label">New Temporary Password</label>
             <input id="reset-temp-pwd" name="NewTempPassword" type="password" class="form-control" minlength="8" required />

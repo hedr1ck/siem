@@ -5,7 +5,7 @@ using siem.Data;
 
 namespace siem.Pages.Registrar;
 
-[Authorize(Policy = "RegistrarOrAdmin")]
+[Authorize(Policy = "RegistrarOnly")]
 public class IndexModel : PageModel
 {
     private readonly DatabaseHelper _db;
