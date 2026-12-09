@@ -14,6 +14,7 @@ builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<ChairService>();
 builder.Services.AddScoped<StudentService>();
+builder.Services.AddScoped<FacultyService>();
 
 // Cookie authentication
 int timeoutMinutes = builder.Configuration.GetValue("Security:SessionIdleTimeoutMinutes", 60);
