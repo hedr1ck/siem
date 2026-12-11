@@ -209,7 +209,7 @@ public class ChairService
     /// <summary>
     /// Loads a student's profile and grades ONLY if the student belongs to the chairperson's department.
     /// </summary>
-    public async Task<(ChairStudentHeader? Header, List<StudentGradeRecordRow> Grades)> GetStudentGradesAsync(ulong chairUserId, ulong studentId)
+    public async Task<ChairStudentGradesResult> GetStudentGradesAsync(ulong chairUserId, ulong studentId)
     {
         await using var conn = await _db.OpenConnectionAsync();
 
@@ -261,10 +261,11 @@ public class ChairService
             }
         }
 
-        var grades = new List<StudentGradeRecordRow>();
+        var result = new ChairStudentGradesResult();
+        result.Header = header;
         if (header == null)
         {
-            return (null, grades);
+            return result;
         }
 
         const string gradesSql = @"
@@ -291,7 +292,7 @@ public class ChairService
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                grades.Add(new StudentGradeRecordRow
+                result.Grades.Add(new StudentGradeRecordRow
                 {
                     SchoolYear = reader.GetString("school_year"),
                     Semester = reader.GetString("semester"),
@@ -305,7 +306,7 @@ public class ChairService
             }
         }
 
-        return (header, grades);
+        return result;
     }
 
     /// <summary>

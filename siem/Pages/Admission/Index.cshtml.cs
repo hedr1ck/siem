@@ -84,18 +84,18 @@ public class IndexModel : PageModel
             AdmissionDate = DateTime.Today
         };
 
-        var (success, message, newStudentId) = await _admissionService.RegisterStudentAsync(
+        var result = await _admissionService.RegisterStudentAsync(
             detail, NewStudent.TempPassword, officerId, ip);
 
-        if (!success)
+        if (!result.Success)
         {
-            ErrorMessage = message;
+            ErrorMessage = result.Message;
             await LoadPageDataAsync();
             return Page();
         }
 
-        StatusMessage = message + " You can now upload admission documents below.";
-        return RedirectToPage("/Admission/StudentDetails", new { id = newStudentId });
+        StatusMessage = result.Message + " You can now upload admission documents below.";
+        return RedirectToPage("/Admission/StudentDetails", new { id = result.NewStudentId });
     }
 
     private async Task LoadPageDataAsync()

@@ -225,8 +225,12 @@ public class AdminService
                 newUserId = Convert.ToUInt64(await insertCmd.ExecuteScalarAsync());
             }
 
-            foreach (byte roleId in roleIds.Distinct())
+            var addedRoles = new List<byte>();
+            foreach (byte roleId in roleIds)
             {
+                if (addedRoles.Contains(roleId)) continue;
+                addedRoles.Add(roleId);
+
                 const string roleInsertSql = "INSERT INTO user_roles (user_id, role_id, assigned_by) VALUES (@uid, @rid, @adminId);";
                 await using var roleCmd = new MySqlCommand(roleInsertSql, conn, tx);
                 roleCmd.Parameters.AddWithValue("@uid", newUserId);
@@ -310,8 +314,12 @@ public class AdminService
                 await delCmd.ExecuteNonQueryAsync();
             }
 
-            foreach (byte roleId in input.RoleIds.Distinct())
+            var addedRoles = new List<byte>();
+            foreach (byte roleId in input.RoleIds)
             {
+                if (addedRoles.Contains(roleId)) continue;
+                addedRoles.Add(roleId);
+
                 const string insSql = "INSERT INTO user_roles (user_id, role_id, assigned_by) VALUES (@uid, @rid, @adminId);";
                 await using var insCmd = new MySqlCommand(insSql, conn, tx);
                 insCmd.Parameters.AddWithValue("@uid", input.Id);

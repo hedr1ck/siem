@@ -23,15 +23,15 @@ public class StudentGradesModel : PageModel
     public async Task<IActionResult> OnGetAsync(ulong id)
     {
         ulong chairId = ulong.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var (header, grades) = await _chairService.GetStudentGradesAsync(chairId, id);
+        var result = await _chairService.GetStudentGradesAsync(chairId, id);
 
-        if (header == null)
+        if (result.Header == null)
         {
             return RedirectToPage("/Account/AccessDenied");
         }
 
-        Student = header;
-        Grades = grades;
+        Student = result.Header;
+        Grades = result.Grades;
         return Page();
     }
 }

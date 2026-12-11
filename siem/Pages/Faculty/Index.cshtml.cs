@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using siem.Models;
@@ -6,6 +7,7 @@ using siem.Services;
 
 namespace siem.Pages.Faculty;
 
+[Authorize(Policy = "FacultyAccess")]
 public class IndexModel : PageModel
 {
     private readonly FacultyService _facultyService;
@@ -37,15 +39,37 @@ public class IndexModel : PageModel
 
         if (OfferingId.HasValue && OfferingId.Value > 0)
         {
-            Roster = await _facultyService.GetRosterAsync(OfferingId.Value);
-            GradeEntries = Roster.Select(r => new FacultyGradeEntry
+            bool ownsOffering = false;
+            foreach (var item in Offerings)
             {
-                EnrollmentItemId = r.EnrollmentItemId,
-                MidtermPercentage = r.MidtermPercentage,
-                FinalTermPercentage = r.FinalTermPercentage,
-                FinalGradeCode = r.FinalGradeCode,
-                Remarks = r.Remarks
-            }).ToList();
+                if (item.SubjectOfferingId == OfferingId.Value)
+                {
+                    ownsOffering = true;
+                    break;
+                }
+            }
+
+            if (!ownsOffering)
+            {
+                OfferingId = null;
+                IsError = true;
+                Message = "You are not assigned to that subject offering.";
+                return;
+            }
+
+            Roster = await _facultyService.GetRosterAsync(OfferingId.Value);
+            GradeEntries = new List<FacultyGradeEntry>();
+            foreach (var r in Roster)
+            {
+                GradeEntries.Add(new FacultyGradeEntry
+                {
+                    EnrollmentItemId = r.EnrollmentItemId,
+                    MidtermPercentage = r.MidtermPercentage,
+                    FinalTermPercentage = r.FinalTermPercentage,
+                    FinalGradeCode = r.FinalGradeCode,
+                    Remarks = r.Remarks
+                });
+            }
         }
     }
 
@@ -53,7 +77,7 @@ public class IndexModel : PageModel
     {
         ulong userId = ulong.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var result = await _facultyService.SaveGradesAsync(userId, GradeEntries, mode);
-        IsError = !result.Ok;
+        IsError = !result.Success;
         Message = result.Message;
         return RedirectToPage(new { OfferingId });
     }

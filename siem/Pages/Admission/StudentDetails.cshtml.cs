@@ -110,16 +110,19 @@ public class StudentDetailsModel : PageModel
             return NotFound();
         }
 
-        return PhysicalFile(doc.Value.FullPath, doc.Value.MimeType, doc.Value.OriginalFileName);
+        return PhysicalFile(doc.FullPath, doc.MimeType, doc.OriginalFileName);
     }
 
     private async Task<IActionResult> LoadStudentAsync(ulong studentId)
     {
-        var (student, docs) = await _admissionService.GetStudentDetailAsync(studentId);
-        if (student == null)
+        var result = await _admissionService.GetStudentDetailAsync(studentId);
+        if (result.Student == null)
         {
             return NotFound();
         }
+
+        var student = result.Student;
+        var docs = result.Documents;
 
         Input = new ProfileEditInput
         {
@@ -154,8 +157,8 @@ public class StudentDetailsModel : PageModel
 
     private async Task LoadSupportDataAsync(ulong studentId)
     {
-        var (_, docs) = await _admissionService.GetStudentDetailAsync(studentId);
-        Documents = docs;
+        var result = await _admissionService.GetStudentDetailAsync(studentId);
+        Documents = result.Documents;
         Curricula = await _admissionService.GetCurriculumOptionsAsync(activeOnly: false);
         MaxUploadMb = await _admissionService.GetMaxUploadSizeMbAsync();
     }

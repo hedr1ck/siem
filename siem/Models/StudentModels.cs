@@ -128,3 +128,31 @@ public class CurriculumChecklistRow
     public string CompletionStatus { get; set; } = "Not Taken";
     public string GradeEarned { get; set; } = "-";
 }
+
+/// <summary>
+/// Holds all data needed by `/Student/Index` (Online Enrollment).
+/// </summary>
+public class StudentEnrollmentPageData
+{
+    public StudentPortalProfile? Profile { get; set; }
+    public StudentEnrollmentSummary? Enrollment { get; set; }
+    public List<AvailableOfferingRow> Offerings { get; set; } = new List<AvailableOfferingRow>();
+}
+
+/// <summary>
+/// Holds all data needed by `/Student/Curriculum`.
+/// </summary>
+public class StudentCurriculumPageData
+{
+    public StudentPortalProfile? Profile { get; set; }
+    public List<CurriculumChecklistRow> Checklist { get; set; } = new List<CurriculumChecklistRow>();
+}
+
+/// <summary>
+/// Simple prerequisite subject pair (ID and code).
+/// </summary>
+public class PrerequisiteInfo
+{
+    public uint SubjectId { get; set; }
+    public string SubjectCode { get; set; } = "";
+}

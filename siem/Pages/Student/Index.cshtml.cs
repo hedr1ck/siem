@@ -30,7 +30,10 @@ public class IndexModel : PageModel
     public async Task OnGetAsync()
     {
         ulong userId = ulong.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        (Profile, Enrollment, Offerings) = await _studentService.GetEnrollmentPageDataAsync(userId);
+        var data = await _studentService.GetEnrollmentPageDataAsync(userId);
+        Profile = data.Profile;
+        Enrollment = data.Enrollment;
+        Offerings = data.Offerings;
     }
 
     public async Task<IActionResult> OnPostEnrollAsync(ulong offeringId)

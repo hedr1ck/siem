@@ -4,7 +4,15 @@
     ViewData["Title"] = "Admission & Profiling";
     bool showRegisterForm = !ViewData.ModelState.IsValid || !string.IsNullOrEmpty(Model.ErrorMessage);
     string[] classifications = new[] { "Freshman", "Transferee", "Continuing", "Graduating", "Graduated" };
-    var programCodes = Model.Curricula.Select(c => c.ProgramCode).Distinct().OrderBy(p => p).ToList();
+    var programCodes = new List<string>();
+    foreach (var item in Model.Curricula)
+    {
+        if (!programCodes.Contains(item.ProgramCode))
+        {
+            programCodes.Add(item.ProgramCode);
+        }
+    }
+    programCodes.Sort();
 }
 
 <header class="page-head">

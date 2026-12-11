@@ -122,7 +122,11 @@ public class SettingsModel : PageModel
     private async Task LoadPageDataAsync()
     {
         var items = await _adminService.GetSystemSettingsAsync();
-        var map = items.ToDictionary(x => x.Key, x => x.Value);
+        var map = new Dictionary<string, string>();
+        foreach (var item in items)
+        {
+            map[item.Key] = item.Value;
+        }
 
         General = new GeneralSettingsInput
         {

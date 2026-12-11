@@ -22,6 +22,8 @@ public class CurriculumModel : PageModel
     public async Task OnGetAsync()
     {
         ulong userId = ulong.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        (Profile, Checklist) = await _studentService.GetCurriculumChecklistAsync(userId);
+        var data = await _studentService.GetCurriculumChecklistAsync(userId);
+        Profile = data.Profile;
+        Checklist = data.Checklist;
     }
 }

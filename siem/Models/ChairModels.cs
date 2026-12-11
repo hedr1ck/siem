@@ -87,6 +87,15 @@ public class StudentGradeRecordRow
 }
 
 /// <summary>
+/// Holds a student's header profile and full list of grade records.
+/// </summary>
+public class ChairStudentGradesResult
+{
+    public ChairStudentHeader? Header { get; set; }
+    public List<StudentGradeRecordRow> Grades { get; set; } = new List<StudentGradeRecordRow>();
+}
+
+/// <summary>
 /// Current term offering row belonging to the chairperson's department.
 /// </summary>
 public class ChairOfferingRow

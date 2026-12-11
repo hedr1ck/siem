@@ -20,20 +20,22 @@ public class StudentService
     /// <summary>
     /// Loads the student's profile, current term enrollment, and eligible subject offerings.
     /// </summary>
-    public async Task<(StudentPortalProfile? Profile, StudentEnrollmentSummary? Enrollment, List<AvailableOfferingRow> Offerings)> GetEnrollmentPageDataAsync(ulong userId)
+    public async Task<StudentEnrollmentPageData> GetEnrollmentPageDataAsync(ulong userId)
     {
+        var pageData = new StudentEnrollmentPageData();
         await using var conn = await _db.OpenConnectionAsync();
 
         var profile = await LoadProfileByUserIdAsync(conn, userId);
+        pageData.Profile = profile;
         if (profile == null)
         {
-            return (null, null, new List<AvailableOfferingRow>());
+            return pageData;
         }
 
         var term = await LoadCurrentTermAsync(conn);
         if (term == null)
         {
-            return (profile, null, new List<AvailableOfferingRow>());
+            return pageData;
         }
 
         var enrollment = await LoadEnrollmentSummaryAsync(conn, profile.StudentId, term);
@@ -43,7 +45,8 @@ public class StudentService
         var allTermSchedules = await LoadTermOfferingSchedulesAsync(conn, term.TermId);
         var prereqsBySubject = await LoadCurriculumPrerequisitesAsync(conn, profile.CurriculumId);
 
-        var offerings = await LoadAvailableOfferingsAsync(
+        pageData.Enrollment = enrollment;
+        pageData.Offerings = await LoadAvailableOfferingsAsync(
             conn,
             profile,
             enrollment,
@@ -53,7 +56,7 @@ public class StudentService
             allTermSchedules,
             prereqsBySubject);
 
-        return (profile, enrollment, offerings);
+        return pageData;
     }
 
     /// <summary>
@@ -578,17 +581,18 @@ public class StudentService
     /// <summary>
     /// Loads the student's assigned curriculum subjects along with passed or currently enrolled status.
     /// </summary>
-    public async Task<(StudentPortalProfile? Profile, List<CurriculumChecklistRow> Checklist)> GetCurriculumChecklistAsync(ulong userId)
+    public async Task<StudentCurriculumPageData> GetCurriculumChecklistAsync(ulong userId)
     {
+        var pageData = new StudentCurriculumPageData();
         await using var conn = await _db.OpenConnectionAsync();
         var profile = await LoadProfileByUserIdAsync(conn, userId);
+        pageData.Profile = profile;
         if (profile == null)
         {
-            return (null, new List<CurriculumChecklistRow>());
+            return pageData;
         }
 
         var prereqs = await LoadCurriculumPrerequisitesAsync(conn, profile.CurriculumId);
-        var checklist = new List<CurriculumChecklistRow>();
 
         const string sql = @"
             SELECT
@@ -631,13 +635,23 @@ public class StudentService
         {
             uint subjectId = reader.GetUInt32("subject_id");
             int rank = Convert.ToInt32(reader["progress_rank"]);
-            string statusText = rank == 2 ? "Passed" : rank == 1 ? "Currently Enrolled" : "Not Taken";
-            string gradeEarned = reader.IsDBNull("passed_grade") ? "-" : reader.GetString("passed_grade");
-            string prereqText = prereqs.TryGetValue(subjectId, out var reqList) && reqList.Count > 0
-                ? string.Join(", ", reqList.Select(p => p.Code))
-                : "None";
+            string statusText = "Not Taken";
+            if (rank == 2) statusText = "Passed";
+            else if (rank == 1) statusText = "Currently Enrolled";
 
-            checklist.Add(new CurriculumChecklistRow
+            string gradeEarned = reader.IsDBNull("passed_grade") ? "-" : reader.GetString("passed_grade");
+            string prereqText = "None";
+            if (prereqs.TryGetValue(subjectId, out var reqList) && reqList.Count > 0)
+            {
+                var codes = new List<string>();
+                foreach (var req in reqList)
+                {
+                    codes.Add(req.SubjectCode);
+                }
+                prereqText = string.Join(", ", codes);
+            }
+
+            pageData.Checklist.Add(new CurriculumChecklistRow
             {
                 RecommendedYearLevel = reader.GetByte("recommended_year_level"),
                 RecommendedSemester = reader.GetString("recommended_semester"),
@@ -653,7 +667,7 @@ public class StudentService
             });
         }
 
-        return (profile, checklist);
+        return pageData;
     }
 
     private static async Task<StudentPortalProfile?> LoadProfileByUserIdAsync(MySqlConnection conn, ulong userId)
@@ -905,9 +919,9 @@ public class StudentService
         return map;
     }
 
-    private static async Task<Dictionary<uint, List<(uint PrereqId, string Code)>>> LoadCurriculumPrerequisitesAsync(MySqlConnection conn, uint curriculumId)
+    private static async Task<Dictionary<uint, List<PrerequisiteInfo>>> LoadCurriculumPrerequisitesAsync(MySqlConnection conn, uint curriculumId)
     {
-        var map = new Dictionary<uint, List<(uint, string)>>();
+        var map = new Dictionary<uint, List<PrerequisiteInfo>>();
         const string sql = @"
             SELECT sp.subject_id, sp.prerequisite_subject_id, req.subject_code
             FROM subject_prerequisites sp
@@ -923,10 +937,14 @@ public class StudentService
             uint sid = reader.GetUInt32("subject_id");
             if (!map.ContainsKey(sid))
             {
-                map[sid] = new List<(uint, string)>();
+                map[sid] = new List<PrerequisiteInfo>();
             }
 
-            map[sid].Add((reader.GetUInt32("prerequisite_subject_id"), reader.GetString("subject_code")));
+            map[sid].Add(new PrerequisiteInfo
+            {
+                SubjectId = reader.GetUInt32("prerequisite_subject_id"),
+                SubjectCode = reader.GetString("subject_code")
+            });
         }
 
         return map;
@@ -940,7 +958,7 @@ public class StudentService
         HashSet<uint> enrolledSubjectIds,
         List<ScheduleSlot> currentSchedules,
         Dictionary<ulong, List<ScheduleSlot>> allTermSchedules,
-        Dictionary<uint, List<(uint PrereqId, string Code)>> prereqsBySubject)
+        Dictionary<uint, List<PrerequisiteInfo>> prereqsBySubject)
     {
         var list = new List<AvailableOfferingRow>();
         const string sql = @"
@@ -1008,7 +1026,15 @@ public class StudentService
             }
             else if (prereqsBySubject.TryGetValue(subjectId, out var reqs))
             {
-                var missing = reqs.Where(r => !passedSubjectIds.Contains(r.PrereqId)).Select(r => r.Code).ToList();
+                var missing = new List<string>();
+                foreach (var req in reqs)
+                {
+                    if (!passedSubjectIds.Contains(req.SubjectId))
+                    {
+                        missing.Add(req.SubjectCode);
+                    }
+                }
+
                 if (missing.Count > 0)
                 {
                     eligible = false;
@@ -1026,10 +1052,17 @@ public class StudentService
             {
                 foreach (var ns in newSlots)
                 {
-                    var conflict = currentSchedules.FirstOrDefault(os =>
-                        os.DayOfWeek == ns.DayOfWeek &&
-                        os.StartTime < ns.EndTime &&
-                        os.EndTime > ns.StartTime);
+                    ScheduleSlot? conflict = null;
+                    foreach (var os in currentSchedules)
+                    {
+                        if (os.DayOfWeek == ns.DayOfWeek &&
+                            os.StartTime < ns.EndTime &&
+                            os.EndTime > ns.StartTime)
+                        {
+                            conflict = os;
+                            break;
+                        }
+                    }
 
                     if (conflict != null)
                     {

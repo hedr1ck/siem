@@ -124,7 +124,7 @@ public class FacultyService
         return roster;
     }
 
-    public async Task<(bool Ok, string Message)> SaveGradesAsync(
+    public async Task<ServiceResult> SaveGradesAsync(
         ulong facultyUserId,
         List<FacultyGradeEntry> entries,
         string mode)
@@ -148,6 +148,13 @@ public class FacultyService
                     facultyId = Convert.ToUInt64(fpObj);
                 }
             }
+
+            if (!facultyId.HasValue)
+            {
+                await tx.RollbackAsync();
+                return new ServiceResult { Success = false, Message = "Faculty profile not found for this account." };
+            }
+            ulong activeFacultyId = facultyId.Value;
 
             // Kunin ang active grading policies
             var policies = new List<PolicyRule>();
@@ -175,12 +182,15 @@ public class FacultyService
                 }
             }
 
-            var policyByCode = policies.ToDictionary(p => p.GradeCode, StringComparer.OrdinalIgnoreCase);
+            var policyByCode = new Dictionary<string, PolicyRule>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in policies)
+            {
+                policyByCode[p.GradeCode] = p;
+            }
 
             foreach (var entry in entries)
             {
                 string code = (entry.FinalGradeCode ?? string.Empty).Trim().ToUpperInvariant();
-                string entryRemarks = (entry.Remarks ?? string.Empty).Trim();
                 decimal? computedPct = null;
 
                 if (entry.MidtermPercentage.HasValue && entry.FinalTermPercentage.HasValue)
@@ -188,13 +198,15 @@ public class FacultyService
                     computedPct = Math.Round((entry.MidtermPercentage.Value + entry.FinalTermPercentage.Value) / 2m, 2);
                     if (string.IsNullOrEmpty(code))
                     {
-                        var matched = policies.FirstOrDefault(p =>
-                            p.MinPercentage.HasValue && p.MaxPercentage.HasValue &&
-                            computedPct.Value >= p.MinPercentage.Value &&
-                            computedPct.Value <= p.MaxPercentage.Value);
-                        if (matched != null)
+                        foreach (var p in policies)
                         {
-                            code = matched.GradeCode;
+                            if (p.MinPercentage.HasValue && p.MaxPercentage.HasValue &&
+                                computedPct.Value >= p.MinPercentage.Value &&
+                                computedPct.Value <= p.MaxPercentage.Value)
+                            {
+                                code = p.GradeCode;
+                                break;
+                            }
                         }
                     }
                 }
@@ -207,16 +219,31 @@ public class FacultyService
                 if (!string.IsNullOrEmpty(code) && policyByCode.Count > 0 && !policyByCode.ContainsKey(code))
                 {
                     await tx.RollbackAsync();
-                    return (false, $"Invalid grade code '{code}' base sa grading_policies.");
+                    return new ServiceResult { Success = false, Message = $"Invalid grade code '{code}' base sa grading_policies." };
+                }
+
+                // Verify that this enrollment item belongs to a subject offering assigned to this faculty
+                const string ownerSql = @"
+                    SELECT COUNT(*)
+                    FROM enrollment_items ei
+                    INNER JOIN subject_offerings so ON so.id = ei.subject_offering_id
+                    WHERE ei.id = @itemId AND so.faculty_id = @facId;";
+                await using (var ownCmd = new MySqlCommand(ownerSql, conn, tx))
+                {
+                    ownCmd.Parameters.AddWithValue("@itemId", entry.EnrollmentItemId);
+                    ownCmd.Parameters.AddWithValue("@facId", activeFacultyId);
+                    if (Convert.ToInt64(await ownCmd.ExecuteScalarAsync()) == 0)
+                    {
+                        await tx.RollbackAsync();
+                        return new ServiceResult { Success = false, Message = "You are not authorized to encode grades for one or more selected students." };
+                    }
                 }
 
                 decimal? gradePoint = (!string.IsNullOrEmpty(code) && policyByCode.TryGetValue(code, out var rule))
                     ? rule.GradePoint
                     : null;
 
-                string remarks = !string.IsNullOrWhiteSpace(entry.Remarks)
-                    ? entry.Remarks.Trim()
-                    : MapRemarks(code, policyByCode.TryGetValue(code, out var r) && r.IsPassing);
+                string remarks = MapRemarks(code, policyByCode.TryGetValue(code, out var r) && r.IsPassing);
 
                 // Check existing grade & validation status
                 ulong? existingGradeId = null;
@@ -319,27 +346,30 @@ public class FacultyService
             }
 
             await tx.CommitAsync();
-            return (true, targetValidationStatus == "Submitted"
-                ? "Grades have been submitted to the Registrar for validation."
-                : "Grades have been saved as Draft.");
+            return new ServiceResult
+            {
+                Success = true,
+                Message = targetValidationStatus == "Submitted"
+                    ? "Grades have been submitted to the Registrar for validation."
+                    : "Grades have been saved as Draft."
+            };
         }
         catch (Exception ex)
         {
             await tx.RollbackAsync();
-            return (false, $"An error occurred while saving grades: {ex.Message}");
+            return new ServiceResult { Success = false, Message = $"An error occurred while saving grades: {ex.Message}" };
         }
     }
 
     private static string MapRemarks(string code, bool isPassing)
     {
-        return code.ToUpperInvariant() switch
-        {
-            "INC" => "INC",
-            "DRP" => "DRP",
-            "W" => "W",
-            "5.00" => "Failed",
-            "" => "In Progress",
-            _ => isPassing ? "Passed" : "Failed"
-        };
+        string upper = code.ToUpperInvariant();
+        if (upper == "INC") return "INC";
+        if (upper == "DRP") return "DRP";
+        if (upper == "W") return "W";
+        if (upper == "5.00") return "Failed";
+        if (upper == "") return "In Progress";
+        if (isPassing) return "Passed";
+        return "Failed";
     }
 }

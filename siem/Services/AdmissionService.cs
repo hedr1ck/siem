@@ -165,7 +165,7 @@ public class AdmissionService
     /// <summary>
     /// Registers a new student, creates their login account with the `STUDENT` role, and saves their profile atomically.
     /// </summary>
-    public async Task<(bool Success, string Message, ulong? NewStudentId)> RegisterStudentAsync(
+    public async Task<RegisterStudentResult> RegisterStudentAsync(
         AdmissionStudentDetail input,
         string tempPassword,
         ulong officerUserId,
@@ -173,7 +173,7 @@ public class AdmissionService
     {
         if (tempPassword.Length < 8)
         {
-            return (false, "Temporary password must be at least 8 characters.", null);
+            return new RegisterStudentResult { Success = false, Message = "Temporary password must be at least 8 characters." };
         }
 
         await using var conn = await _db.OpenConnectionAsync();
@@ -182,7 +182,7 @@ public class AdmissionService
         uint? programId = await GetProgramIdForCurriculumAsync(conn, input.CurriculumId);
         if (!programId.HasValue)
         {
-            return (false, "Selected curriculum does not exist.", null);
+            return new RegisterStudentResult { Success = false, Message = "Selected curriculum does not exist." };
         }
 
         // Check duplicate email
@@ -192,7 +192,7 @@ public class AdmissionService
             cmd.Parameters.AddWithValue("@email", input.Email.Trim());
             if (Convert.ToInt64(await cmd.ExecuteScalarAsync()) > 0)
             {
-                return (false, "That email address is already registered.", null);
+                return new RegisterStudentResult { Success = false, Message = "That email address is already registered." };
             }
         }
 
@@ -212,7 +212,7 @@ public class AdmissionService
                 if (Convert.ToInt64(await snCmd.ExecuteScalarAsync()) > 0)
                 {
                     await tx.RollbackAsync();
-                    return (false, $"Student number '{studentNumber}' already exists.", null);
+                    return new RegisterStudentResult { Success = false, Message = $"Student number '{studentNumber}' already exists." };
                 }
             }
 
@@ -266,12 +266,17 @@ public class AdmissionService
             await WriteAuditInternalAsync(conn, tx, officerUserId, "STUDENT_REGISTERED", "students", newStudentId.ToString(), $"Registered {studentNumber}", ipAddress);
             await tx.CommitAsync();
 
-            return (true, $"Student '{studentNumber}' registered successfully.", newStudentId);
+            return new RegisterStudentResult
+            {
+                Success = true,
+                Message = $"Student '{studentNumber}' registered successfully.",
+                NewStudentId = newStudentId
+            };
         }
         catch (MySqlException ex)
         {
             await tx.RollbackAsync();
-            return (false, $"Registration failed: {ex.Message}", null);
+            return new RegisterStudentResult { Success = false, Message = $"Registration failed: {ex.Message}" };
         }
         catch
         {
@@ -283,7 +288,7 @@ public class AdmissionService
     /// <summary>
     /// Loads a single student profile and their uploaded admission documents.
     /// </summary>
-    public async Task<(AdmissionStudentDetail? Student, List<StudentDocumentRow> Documents)> GetStudentDetailAsync(ulong studentId)
+    public async Task<StudentDetailResult> GetStudentDetailAsync(ulong studentId)
     {
         await using var conn = await _db.OpenConnectionAsync();
 
@@ -335,10 +340,11 @@ public class AdmissionService
             }
         }
 
-        var docs = new List<StudentDocumentRow>();
+        var result = new StudentDetailResult();
+        result.Student = detail;
         if (detail == null)
         {
-            return (null, docs);
+            return result;
         }
 
         const string docsSql = @"
@@ -358,7 +364,7 @@ public class AdmissionService
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                docs.Add(new StudentDocumentRow
+                result.Documents.Add(new StudentDocumentRow
                 {
                     Id = reader.GetUInt64("id"),
                     DocumentType = reader.GetString("document_type"),
@@ -375,7 +381,7 @@ public class AdmissionService
             }
         }
 
-        return (detail, docs);
+        return result;
     }
 
     /// <summary>
@@ -507,13 +513,19 @@ public class AdmissionService
         }
 
         string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        string? allowedMime = ext switch
+        string? allowedMime = null;
+        if (ext == ".pdf")
         {
-            ".pdf" => "application/pdf",
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".png" => "image/png",
-            _ => null
-        };
+            allowedMime = "application/pdf";
+        }
+        else if (ext == ".jpg" || ext == ".jpeg")
+        {
+            allowedMime = "image/jpeg";
+        }
+        else if (ext == ".png")
+        {
+            allowedMime = "image/png";
+        }
 
         if (allowedMime == null)
         {
@@ -547,7 +559,14 @@ public class AdmissionService
         }
 
         string sha256 = Convert.ToHexString(SHA256.HashData(fileBytes)).ToLowerInvariant();
-        string safeStudentFolder = new string(studentNumber.Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray());
+        string safeStudentFolder = "";
+        foreach (char c in studentNumber)
+        {
+            if (char.IsLetterOrDigit(c) || c == '-')
+            {
+                safeStudentFolder += c;
+            }
+        }
         string storedFileName = Guid.NewGuid().ToString("N") + ext;
         string relativePath = Path.Combine("App_Data", "uploads", "students", safeStudentFolder, storedFileName);
         string fullPath = Path.Combine(_env.ContentRootPath, relativePath);
@@ -625,7 +644,7 @@ public class AdmissionService
     /// <summary>
     /// Resolves a stored document safely for authorized download (returns null if missing or outside upload root).
     /// </summary>
-    public async Task<(string FullPath, string MimeType, string OriginalFileName)?> GetDocumentForDownloadAsync(ulong documentId, ulong studentId)
+    public async Task<DocumentDownloadInfo?> GetDocumentForDownloadAsync(ulong documentId, ulong studentId)
     {
         await using var conn = await _db.OpenConnectionAsync();
         const string sql = @"
@@ -665,7 +684,12 @@ public class AdmissionService
             return null;
         }
 
-        return (fullPath, mimeType, originalName);
+        return new DocumentDownloadInfo
+        {
+            FullPath = fullPath,
+            MimeType = mimeType,
+            OriginalFileName = originalName
+        };
     }
 
     /// <summary>
@@ -715,13 +739,20 @@ public class AdmissionService
             return false;
         }
 
-        return ext switch
+        if (ext == ".pdf")
         {
-            ".pdf" => bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46, // %PDF
-            ".jpg" or ".jpeg" => bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF,
-            ".png" => bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47,
-            _ => false
-        };
+            return bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46; // %PDF
+        }
+        else if (ext == ".jpg" || ext == ".jpeg")
+        {
+            return bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+        }
+        else if (ext == ".png")
+        {
+            return bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+        }
+
+        return false;
     }
 
     private static async Task WriteAuditInternalAsync(

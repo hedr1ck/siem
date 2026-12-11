@@ -91,3 +91,32 @@ public class AdmissionStats
     public int PendingDocuments { get; set; }
     public int VerifiedDocuments { get; set; }
 }
+
+/// <summary>
+/// Result returned when registering a new student.
+/// </summary>
+public class RegisterStudentResult
+{
+    public bool Success { get; set; }
+    public string Message { get; set; } = "";
+    public ulong? NewStudentId { get; set; }
+}
+
+/// <summary>
+/// Holds a student profile together with their uploaded admission documents.
+/// </summary>
+public class StudentDetailResult
+{
+    public AdmissionStudentDetail? Student { get; set; }
+    public List<StudentDocumentRow> Documents { get; set; } = new List<StudentDocumentRow>();
+}
+
+/// <summary>
+/// File path and metadata needed to download an admission document safely.
+/// </summary>
+public class DocumentDownloadInfo
+{
+    public string FullPath { get; set; } = "";
+    public string MimeType { get; set; } = "";
+    public string OriginalFileName { get; set; } = "";
+}

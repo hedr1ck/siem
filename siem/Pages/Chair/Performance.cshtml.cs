@@ -47,13 +47,35 @@ public class PerformanceModel : PageModel
         Students = await _chairService.GetStudentPerformanceAsync(chairId, ProgramFilter, YearFilter, StandingFilter, Search);
         SubjectStats = await _chairService.GetSubjectPerformanceAsync(chairId);
 
-        RegularCount = Students.Count(s => s.AcademicStanding == "Regular");
-        AtRiskCount = Students.Count(s => s.AcademicStanding != "Regular" && s.AcademicStanding != "Graduated");
+        // Count regular vs at-risk students and compute average GWA
+        int regularCount = 0;
+        int atRiskCount = 0;
+        decimal gwaTotal = 0m;
+        int gwaCount = 0;
 
-        var gwaValues = Students.Where(s => s.CumulativeGwa.HasValue).Select(s => s.CumulativeGwa!.Value).ToList();
-        if (gwaValues.Count > 0)
+        foreach (var student in Students)
         {
-            AverageGwa = Math.Round(gwaValues.Average(), 4);
+            if (student.AcademicStanding == "Regular")
+            {
+                regularCount++;
+            }
+            else if (student.AcademicStanding != "Graduated")
+            {
+                atRiskCount++;
+            }
+
+            if (student.CumulativeGwa.HasValue)
+            {
+                gwaTotal += student.CumulativeGwa.Value;
+                gwaCount++;
+            }
+        }
+
+        RegularCount = regularCount;
+        AtRiskCount = atRiskCount;
+        if (gwaCount > 0)
+        {
+            AverageGwa = Math.Round(gwaTotal / gwaCount, 4);
         }
     }
 }

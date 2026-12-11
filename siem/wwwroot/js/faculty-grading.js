@@ -13,9 +13,9 @@
     }
 
     function mapCodeToRemarks(code) {
-        if (code === "INC") return "Incomplete";
-        if (code === "DRP") return "Dropped";
-        if (code === "W") return "Withdrawn";
+        if (code === "INC") return "INC";
+        if (code === "DRP") return "DRP";
+        if (code === "W") return "W";
         if (code === "5.00") return "Failed";
         if (code !== "") return "Passed";
         return "In Progress";
@@ -27,7 +27,7 @@
         badge.className = "badge js-remarks-badge " + (
             remarks === "Passed" ? "bg-success-subtle text-success border border-success-subtle" :
             remarks === "Failed" ? "bg-danger-subtle text-danger border border-danger-subtle" :
-            (remarks === "Incomplete" || remarks === "Dropped" || remarks === "Withdrawn")
+            (remarks === "INC" || remarks === "DRP" || remarks === "W")
                 ? "bg-warning-subtle text-dark border border-warning-subtle" :
             "bg-light text-dark border"
         );
