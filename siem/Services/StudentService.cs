@@ -607,7 +607,7 @@ public class StudentService
                 subj.total_units,
                 MAX(CASE
                     WHEN g.remarks = 'Passed' AND g.validation_status IN ('Validated', 'Locked') THEN 2
-                    WHEN e.status = 'Enrolled' AND ei.item_status = 'Enrolled' AND term.is_current = 1 THEN 1
+                    WHEN stu_enr.enrollment_status = 'Enrolled' AND stu_enr.is_current = 1 THEN 1
                     ELSE 0
                 END) AS progress_rank,
                 MAX(CASE
@@ -616,10 +616,14 @@ public class StudentService
                 END) AS passed_grade
             FROM curriculum_subjects cs
             INNER JOIN subjects subj ON subj.id = cs.subject_id
-            LEFT JOIN enrollment_items ei ON ei.subject_id = cs.subject_id AND ei.item_status = 'Enrolled'
-            LEFT JOIN enrollments e ON e.id = ei.enrollment_id AND e.student_id = @studentId
-            LEFT JOIN academic_terms term ON term.id = e.academic_term_id
-            LEFT JOIN grades g ON g.enrollment_item_id = ei.id
+            LEFT JOIN (
+                SELECT ei.id AS enrollment_item_id, ei.subject_id, e.status AS enrollment_status, term.is_current
+                FROM enrollments e
+                INNER JOIN enrollment_items ei ON ei.enrollment_id = e.id AND ei.item_status = 'Enrolled'
+                INNER JOIN academic_terms term ON term.id = e.academic_term_id
+                WHERE e.student_id = @studentId
+            ) stu_enr ON stu_enr.subject_id = cs.subject_id
+            LEFT JOIN grades g ON g.enrollment_item_id = stu_enr.enrollment_item_id
             WHERE cs.curriculum_id = @curriculumId
             GROUP BY
                 cs.subject_id, cs.recommended_year_level, cs.recommended_semester, cs.is_elective,
